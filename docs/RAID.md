@@ -29,3 +29,19 @@ Description: WhatsApp testing depends on access to an approved sandbox or WhatsA
 Impact: Real communication testing may be delayed or restricted.
 
 Mitigation: Develop a mock communication adapter first, then integrate the real WhatsApp provider once access is verified.
+
+A-002: Proposed 15-state selection
+
+Type: Assumption
+Status: Pending confirmation
+
+Description:
+The project requires coverage across 15 states, but an
+official state list has not yet been confirmed.
+
+Working approach:
+Use the proposed 15-state list documented in
+docs/state_selection.md.
+
+Validation:
+Confirm the list with the project coordinator or IAC.
