@@ -364,3 +364,56 @@ UPDATE ON campaigns FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 -- 5. Keep provider webhook processing idempotent using events.source + idempotency_key.
 -- 6. Do not interpret a message delivery status as an enrollment stage.
 COMMIT;
+CREATE TABLE IF NOT EXISTS district_segments (
+    run_id UUID NOT NULL REFERENCES targeting_runs(id) ON DELETE CASCADE,
+    district_id UUID NOT NULL REFERENCES districts(id) ON DELETE RESTRICT,
+    impact_score NUMERIC(8, 5) NOT NULL CHECK (impact_score >= 0),
+    cluster_id INTEGER NOT NULL,
+    persona_label VARCHAR(100) NOT NULL,
+    preferred_channel VARCHAR(30) NOT NULL CHECK (
+        preferred_channel IN ('whatsapp', 'email', 'sms')
+    ),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (run_id, district_id)
+);
+CREATE INDEX idx_district_segments_cluster ON district_segments(run_id, cluster_id);
+create table if not exists campaign_contents(
+    id UUID PRIMARY key default gen_random_uuid(),
+    campaign_id UUID not null references campaign(id) on delete cascade,
+    segment_id integer,
+    personal_label varchar(100),
+    language varchar (10) not null,
+    content_type varchar(30) not NULL check(
+        content_type IN(
+            'message',
+            'call_script',
+            'poster_copy'
+        )
+    ),
+    body text not null,
+    variant_label varchar(50) not null,
+    review_status varchar(20) not null default 'pending' check (
+        review_status in ('pending', 'approved', 'rejected')
+    ),
+    create_at TIMESTAMPTZ not null default NOW(),
+    constraint ck_campaign_content_segment_persona check (
+        segment_id is not null
+        or persona_label is not NULL
+    ),
+    constraint uq_campaign_content_variant unique(
+        campaign_id,
+        segment_id,
+        persona_label,
+        language,
+        content_type,
+        variant_label
+    )
+);
+create index idx_campaign_contents_campaign on campaign_contents(campaign_id);
+CREATE index idx_campaign_contents_ab_testing on campaign_contents(
+    campaign_id,
+    persona_label,
+    language,
+    content_type,
+    variant_label
+)
