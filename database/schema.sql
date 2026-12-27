@@ -1,7 +1,7 @@
 -- IAC Outreach Agent - PostgreSQL schema
 -- Apply to a new database with:
---   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql
--- Requires PostgreSQL 13+ (gen_random_uuid()).
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f schema_corrected.sql
+-- Requires PostgreSQL 13+.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- -----------------------------------------------------------------------------
@@ -26,7 +26,6 @@ CREATE TABLE IF NOT EXISTS districts (
     name VARCHAR(100) NOT NULL,
     code VARCHAR(20),
     CONSTRAINT uq_district_state_name UNIQUE (state_id, name),
-    -- Supports composite FKs that ensure a district belongs to the chosen state.
     CONSTRAINT uq_district_id_state UNIQUE (id, state_id)
 );
 CREATE TABLE IF NOT EXISTS data_sources (
@@ -127,7 +126,6 @@ CREATE TABLE IF NOT EXISTS enrollments (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_enrollment_candidate_program UNIQUE (candidate_id, program_id),
-    -- Supports composite references from enrollment_history and campaign_candidates.
     CONSTRAINT uq_enrollment_id_candidate UNIQUE (id, candidate_id)
 );
 CREATE TABLE IF NOT EXISTS enrollment_history (
@@ -199,7 +197,10 @@ CREATE TABLE IF NOT EXISTS campaigns (
     program_id UUID NOT NULL REFERENCES programs(id) ON DELETE RESTRICT,
     targeting_run_id UUID,
     name VARCHAR(200) NOT NULL,
-    channel TEXT NOT NULL CHECK (channel IN ('whatsapp', 'email', 'sms')),
+    -- Posters are content assets, not delivery channels. Use campaign_contents.content_type.
+    channel TEXT NOT NULL CONSTRAINT ck_campaigns_channel CHECK (
+        channel IN ('whatsapp', 'email', 'sms', 'voice')
+    ),
     status TEXT NOT NULL DEFAULT 'draft' CHECK (
         status IN (
             'draft',
@@ -229,7 +230,9 @@ CREATE TABLE IF NOT EXISTS campaign_candidates (
     campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE RESTRICT,
     candidate_id UUID NOT NULL REFERENCES candidates(id) ON DELETE RESTRICT,
     enrollment_id UUID,
-    decision TEXT NOT NULL DEFAULT 'pending' CHECK (decision IN ('pending', 'selected', 'excluded')),
+    decision TEXT NOT NULL DEFAULT 'pending' CHECK (
+        decision IN ('pending', 'selected', 'excluded')
+    ),
     targeting_score NUMERIC(6, 5) CHECK (
         targeting_score IS NULL
         OR targeting_score BETWEEN 0 AND 1
@@ -239,15 +242,63 @@ CREATE TABLE IF NOT EXISTS campaign_candidates (
     CONSTRAINT uq_campaign_candidate UNIQUE (campaign_id, candidate_id),
     CONSTRAINT fk_campaign_candidate_enrollment FOREIGN KEY (enrollment_id, candidate_id) REFERENCES enrollments(id, candidate_id) ON DELETE RESTRICT
 );
+-- One row per district and targeting run. cluster_id identifies the segment
+-- produced by that targeting run; persona_label provides its human-readable name.
+CREATE TABLE IF NOT EXISTS district_segments (
+    run_id UUID NOT NULL REFERENCES targeting_runs(id) ON DELETE CASCADE,
+    district_id UUID NOT NULL REFERENCES districts(id) ON DELETE RESTRICT,
+    impact_score NUMERIC(8, 5) NOT NULL CHECK (impact_score >= 0),
+    cluster_id INTEGER NOT NULL,
+    persona_label VARCHAR(100) NOT NULL,
+    preferred_channel VARCHAR(30) NOT NULL CONSTRAINT ck_district_segments_preferred_channel CHECK (
+        preferred_channel IN ('whatsapp', 'email', 'sms', 'voice')
+    ),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (run_id, district_id)
+);
+-- Generated campaign assets. Poster copy and voice call scripts are content
+-- types, not campaign delivery channels.
+CREATE TABLE IF NOT EXISTS campaign_contents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    segment_id INTEGER,
+    persona_label VARCHAR(100),
+    language VARCHAR(10) NOT NULL,
+    content_type VARCHAR(30) NOT NULL CHECK (
+        content_type IN ('message', 'call_script', 'poster_copy')
+    ),
+    body TEXT NOT NULL,
+    variant_label VARCHAR(50) NOT NULL,
+    review_status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (
+        review_status IN ('pending', 'approved', 'rejected')
+    ),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT ck_campaign_content_segment_persona CHECK (
+        segment_id IS NOT NULL
+        OR persona_label IS NOT NULL
+    ),
+    CONSTRAINT uq_campaign_content_variant UNIQUE (
+        campaign_id,
+        segment_id,
+        persona_label,
+        language,
+        content_type,
+        variant_label
+    )
+);
 -- -----------------------------------------------------------------------------
 -- Conversations, messages, and consent
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS conversations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     candidate_id UUID NOT NULL REFERENCES candidates(id) ON DELETE RESTRICT,
-    channel TEXT NOT NULL CHECK (channel IN ('whatsapp', 'email', 'sms', 'web')),
+    channel TEXT NOT NULL CONSTRAINT ck_conversations_channel CHECK (
+        channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
+    ),
     external_thread_id TEXT,
-    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed', 'handed_off')),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (
+        status IN ('open', 'closed', 'handed_off')
+    ),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     last_message_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -258,7 +309,9 @@ CREATE TABLE IF NOT EXISTS messages (
     campaign_candidate_id UUID REFERENCES campaign_candidates(id) ON DELETE
     SET NULL,
         direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
-        channel TEXT NOT NULL CHECK (channel IN ('whatsapp', 'email', 'sms', 'web')),
+        channel TEXT NOT NULL CONSTRAINT ck_messages_channel CHECK (
+            channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
+        ),
         body TEXT NOT NULL,
         status TEXT NOT NULL CHECK (
             status IN (
@@ -270,6 +323,8 @@ CREATE TABLE IF NOT EXISTS messages (
                 'received'
             )
         ),
+        -- 'stub' identifies simulated sends; real integrations use their provider name.
+        provider VARCHAR(50) NOT NULL DEFAULT 'stub',
         provider_message_id TEXT,
         error_detail TEXT,
         sent_at TIMESTAMPTZ,
@@ -289,7 +344,9 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE TABLE IF NOT EXISTS consents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     candidate_id UUID NOT NULL REFERENCES candidates(id) ON DELETE RESTRICT,
-    channel TEXT NOT NULL CHECK (channel IN ('whatsapp', 'email', 'sms')),
+    channel TEXT NOT NULL CONSTRAINT ck_consents_channel CHECK (
+        channel IN ('whatsapp', 'email', 'sms', 'voice')
+    ),
     purpose VARCHAR(100) NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('granted', 'revoked')),
     evidence_source VARCHAR(100),
@@ -316,6 +373,42 @@ CREATE TABLE IF NOT EXISTS events (
         occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 -- -----------------------------------------------------------------------------
+-- Compatibility updates for databases created from the earlier schema
+-- -----------------------------------------------------------------------------
+-- CREATE TABLE IF NOT EXISTS does not modify existing CHECK constraints, so
+-- replace the old channel constraints explicitly. Posters remain content types.
+ALTER TABLE campaigns DROP CONSTRAINT IF EXISTS campaigns_channel_check;
+ALTER TABLE campaigns DROP CONSTRAINT IF EXISTS ck_campaigns_channel;
+ALTER TABLE campaigns
+ADD CONSTRAINT ck_campaigns_channel CHECK (channel IN ('whatsapp', 'email', 'sms', 'voice'));
+ALTER TABLE district_segments DROP CONSTRAINT IF EXISTS district_segments_preferred_channel_check;
+ALTER TABLE district_segments DROP CONSTRAINT IF EXISTS ck_district_segments_preferred_channel;
+ALTER TABLE district_segments
+ADD CONSTRAINT ck_district_segments_preferred_channel CHECK (
+        preferred_channel IN ('whatsapp', 'email', 'sms', 'voice')
+    );
+ALTER TABLE conversations DROP CONSTRAINT IF EXISTS conversations_channel_check;
+ALTER TABLE conversations DROP CONSTRAINT IF EXISTS ck_conversations_channel;
+ALTER TABLE conversations
+ADD CONSTRAINT ck_conversations_channel CHECK (
+        channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
+    );
+ALTER TABLE messages
+ADD COLUMN IF NOT EXISTS provider VARCHAR(50) NOT NULL DEFAULT 'stub';
+ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_channel_check;
+ALTER TABLE messages DROP CONSTRAINT IF EXISTS ck_messages_channel;
+ALTER TABLE messages
+ADD CONSTRAINT ck_messages_channel CHECK (
+        channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
+    );
+ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_provider_check;
+ALTER TABLE messages DROP CONSTRAINT IF EXISTS ck_messages_provider;
+COMMENT ON COLUMN messages.provider IS 'Provider identifier, e.g. stub, twilio, smtp; additional providers may be added.';
+ALTER TABLE consents DROP CONSTRAINT IF EXISTS consents_channel_check;
+ALTER TABLE consents DROP CONSTRAINT IF EXISTS ck_consents_channel;
+ALTER TABLE consents
+ADD CONSTRAINT ck_consents_channel CHECK (channel IN ('whatsapp', 'email', 'sms', 'voice'));
+-- -----------------------------------------------------------------------------
 -- Indexes
 -- -----------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_candidates_state_district ON candidates (state_id, district_id);
@@ -328,9 +421,19 @@ CREATE INDEX IF NOT EXISTS idx_targeting_runs_program_created ON targeting_runs 
 CREATE INDEX IF NOT EXISTS idx_campaigns_program_status ON campaigns (program_id, status);
 CREATE INDEX IF NOT EXISTS idx_campaign_candidates_campaign_decision ON campaign_candidates (campaign_id, decision);
 CREATE INDEX IF NOT EXISTS idx_campaign_candidates_candidate ON campaign_candidates (candidate_id);
+CREATE INDEX IF NOT EXISTS idx_district_segments_cluster ON district_segments (run_id, cluster_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_contents_campaign ON campaign_contents (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_contents_ab_testing ON campaign_contents (
+    campaign_id,
+    persona_label,
+    language,
+    content_type,
+    variant_label
+);
 CREATE INDEX IF NOT EXISTS idx_conversations_candidate_channel_status ON conversations (candidate_id, channel, status);
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created ON messages (conversation_id, created_at);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_messages_channel_provider_id ON messages (channel, provider_message_id)
+DROP INDEX IF EXISTS uq_messages_channel_provider_id;
+CREATE UNIQUE INDEX uq_messages_channel_provider_id ON messages (channel, provider, provider_message_id)
 WHERE provider_message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_consents_latest_lookup ON consents (
     candidate_id,
@@ -355,7 +458,9 @@ UPDATE ON enrollments FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 DROP TRIGGER IF EXISTS trg_campaigns_updated_at ON campaigns;
 CREATE TRIGGER trg_campaigns_updated_at BEFORE
 UPDATE ON campaigns FOR EACH ROW EXECUTE FUNCTION set_updated_at();
--- Notes for application implementation:
+-- -----------------------------------------------------------------------------
+-- Application implementation notes
+-- -----------------------------------------------------------------------------
 -- 1. Update enrollments.current_stage and insert enrollment_history in one transaction.
 -- 2. Validate allowed stage transitions in the backend.
 -- 3. Before every outbound send, check the latest consent row for the candidate,
@@ -363,57 +468,8 @@ UPDATE ON campaigns FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 -- 4. Validate campaign/program/enrollment consistency in the backend.
 -- 5. Keep provider webhook processing idempotent using events.source + idempotency_key.
 -- 6. Do not interpret a message delivery status as an enrollment stage.
+-- 7. Treat provider = 'stub' as a simulated send, not evidence of actual delivery.
+-- 8. Store poster copy in campaign_contents with content_type = 'poster_copy'.
+-- 9. Store voice scripts in campaign_contents with content_type = 'call_script';
+--    use campaigns.channel = 'voice' for the voice outreach campaign.
 COMMIT;
-CREATE TABLE IF NOT EXISTS district_segments (
-    run_id UUID NOT NULL REFERENCES targeting_runs(id) ON DELETE CASCADE,
-    district_id UUID NOT NULL REFERENCES districts(id) ON DELETE RESTRICT,
-    impact_score NUMERIC(8, 5) NOT NULL CHECK (impact_score >= 0),
-    cluster_id INTEGER NOT NULL,
-    persona_label VARCHAR(100) NOT NULL,
-    preferred_channel VARCHAR(30) NOT NULL CHECK (
-        preferred_channel IN ('whatsapp', 'email', 'sms')
-    ),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    PRIMARY KEY (run_id, district_id)
-);
-CREATE INDEX idx_district_segments_cluster ON district_segments(run_id, cluster_id);
-create table if not exists campaign_contents(
-    id UUID PRIMARY key default gen_random_uuid(),
-    campaign_id UUID not null references campaign(id) on delete cascade,
-    segment_id integer,
-    personal_label varchar(100),
-    language varchar (10) not null,
-    content_type varchar(30) not NULL check(
-        content_type IN(
-            'message',
-            'call_script',
-            'poster_copy'
-        )
-    ),
-    body text not null,
-    variant_label varchar(50) not null,
-    review_status varchar(20) not null default 'pending' check (
-        review_status in ('pending', 'approved', 'rejected')
-    ),
-    create_at TIMESTAMPTZ not null default NOW(),
-    constraint ck_campaign_content_segment_persona check (
-        segment_id is not null
-        or persona_label is not NULL
-    ),
-    constraint uq_campaign_content_variant unique(
-        campaign_id,
-        segment_id,
-        persona_label,
-        language,
-        content_type,
-        variant_label
-    )
-);
-create index idx_campaign_contents_campaign on campaign_contents(campaign_id);
-CREATE index idx_campaign_contents_ab_testing on campaign_contents(
-    campaign_id,
-    persona_label,
-    language,
-    content_type,
-    variant_label
-)
