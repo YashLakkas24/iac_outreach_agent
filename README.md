@@ -156,7 +156,7 @@ Database connected successfully!
 
 This command is a **connectivity smoke test**. It executes `SELECT 1`; it does not test API endpoints or confirm that every application table and workflow is ready.
 
-> **Database schema note:** `database/schema.sql` is the current schema-design file. Its table definitions and ORM mappings are still being reconciled, and the project does not yet have Alembic migrations. Review and validate the schema before applying it to a database containing data. Do not use it as a production migration process yet.
+> **Database schema note:** SQLAlchemy models are the ORM mapping, and Alembic is the intended schema migration mechanism. Alembic configuration and revision files are present, but the current revision history is not a clean, self-contained initial schema: the first revision alters indexes and columns on tables it does not create. Do not run `alembic upgrade head` against a fresh database until the migration history is reconciled. `database/schema.sql` is a design/reference script, not a substitute for versioned migrations. Before rebuilding existing revisions, confirm whether any database has already applied or been stamped with them.
 
 ## 5. Repository layout
 
@@ -173,7 +173,7 @@ iac_outreach_agent/
 │       ├── census/           # Census 2011 source workbook
 │       └── nfhs/             # NFHS-5 district factsheet workbook
 ├── database/
-│   └── schema.sql            # PostgreSQL schema design
+│   └── schema.sql            # PostgreSQL schema reference script
 ├── docs/                     # PRD, data inventory, database and funnel design
 ├── integrations/
 │   └── rag_client.py         # Integration placeholder
@@ -198,7 +198,7 @@ iac_outreach_agent/
 - Inspecting source workbooks, columns, missing values, and district-name consistency.
 - Preparing a merged district-level indicator dataset with source and reference-year provenance.
 - Reconciling SQLAlchemy models with the SQL schema.
-- Introducing Alembic migrations before further database changes.
+- Reconciling the existing Alembic revision history before using it on a fresh or existing database.
 - Confirming the proposed pilot states and availability of official IAC program information.
 
 ### Not implemented yet
