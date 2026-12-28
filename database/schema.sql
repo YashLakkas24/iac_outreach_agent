@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS district_aliases (
     source VARCHAR(100) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT ck_district_alias_nonempty CHECK (length(btrim(alias)) > 0),
-    CONSTRAINT ck_district_alias_source_nonempty CHECK (length(btrim(source)) > 0)
+    CONSTRAINT ck_district_alias_source_nonempty CHECK (length(btrim(source)) > 0) CONSTRAINT uq_district_alias_source_alias UNIQUE (source, alias)
 );
 CREATE TABLE IF NOT EXISTS data_sources (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -388,37 +388,37 @@ CREATE TABLE IF NOT EXISTS events (
 -- -----------------------------------------------------------------------------
 -- CREATE TABLE IF NOT EXISTS does not modify existing CHECK constraints, so
 -- replace the old channel constraints explicitly. Posters remain content types.
-ALTER TABLE campaigns DROP CONSTRAINT IF EXISTS campaigns_channel_check;
-ALTER TABLE campaigns DROP CONSTRAINT IF EXISTS ck_campaigns_channel;
-ALTER TABLE campaigns
-ADD CONSTRAINT ck_campaigns_channel CHECK (channel IN ('whatsapp', 'email', 'sms', 'voice'));
-ALTER TABLE district_segments DROP CONSTRAINT IF EXISTS district_segments_preferred_channel_check;
-ALTER TABLE district_segments DROP CONSTRAINT IF EXISTS ck_district_segments_preferred_channel;
-ALTER TABLE district_segments
-ADD CONSTRAINT ck_district_segments_preferred_channel CHECK (
-        preferred_channel IN ('whatsapp', 'email', 'sms', 'voice')
-    );
-ALTER TABLE conversations DROP CONSTRAINT IF EXISTS conversations_channel_check;
-ALTER TABLE conversations DROP CONSTRAINT IF EXISTS ck_conversations_channel;
-ALTER TABLE conversations
-ADD CONSTRAINT ck_conversations_channel CHECK (
-        channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
-    );
-ALTER TABLE messages
-ADD COLUMN IF NOT EXISTS provider VARCHAR(50) NOT NULL DEFAULT 'stub';
-ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_channel_check;
-ALTER TABLE messages DROP CONSTRAINT IF EXISTS ck_messages_channel;
-ALTER TABLE messages
-ADD CONSTRAINT ck_messages_channel CHECK (
-        channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
-    );
-ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_provider_check;
-ALTER TABLE messages DROP CONSTRAINT IF EXISTS ck_messages_provider;
-COMMENT ON COLUMN messages.provider IS 'Provider identifier, e.g. stub, twilio, smtp; additional providers may be added.';
-ALTER TABLE consents DROP CONSTRAINT IF EXISTS consents_channel_check;
-ALTER TABLE consents DROP CONSTRAINT IF EXISTS ck_consents_channel;
-ALTER TABLE consents
-ADD CONSTRAINT ck_consents_channel CHECK (channel IN ('whatsapp', 'email', 'sms', 'voice'));
+-- ALTER TABLE campaigns DROP CONSTRAINT IF EXISTS campaigns_channel_check;
+-- ALTER TABLE campaigns DROP CONSTRAINT IF EXISTS ck_campaigns_channel;
+-- ALTER TABLE campaigns
+-- ADD CONSTRAINT ck_campaigns_channel CHECK (channel IN ('whatsapp', 'email', 'sms', 'voice'));
+-- ALTER TABLE district_segments DROP CONSTRAINT IF EXISTS district_segments_preferred_channel_check;
+-- ALTER TABLE district_segments DROP CONSTRAINT IF EXISTS ck_district_segments_preferred_channel;
+-- ALTER TABLE district_segments
+-- ADD CONSTRAINT ck_district_segments_preferred_channel CHECK (
+--         preferred_channel IN ('whatsapp', 'email', 'sms', 'voice')
+--     );
+-- ALTER TABLE conversations DROP CONSTRAINT IF EXISTS conversations_channel_check;
+-- ALTER TABLE conversations DROP CONSTRAINT IF EXISTS ck_conversations_channel;
+-- ALTER TABLE conversations
+-- ADD CONSTRAINT ck_conversations_channel CHECK (
+--         channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
+--     );
+-- ALTER TABLE messages
+-- ADD COLUMN IF NOT EXISTS provider VARCHAR(50) NOT NULL DEFAULT 'stub';
+-- ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_channel_check;
+-- ALTER TABLE messages DROP CONSTRAINT IF EXISTS ck_messages_channel;
+-- ALTER TABLE messages
+-- ADD CONSTRAINT ck_messages_channel CHECK (
+--         channel IN ('whatsapp', 'email', 'sms', 'voice', 'web')
+--     );
+-- ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_provider_check;
+-- ALTER TABLE messages DROP CONSTRAINT IF EXISTS ck_messages_provider;
+-- COMMENT ON COLUMN messages.provider IS 'Provider identifier, e.g. stub, twilio, smtp; additional providers may be added.';
+-- ALTER TABLE consents DROP CONSTRAINT IF EXISTS consents_channel_check;
+-- ALTER TABLE consents DROP CONSTRAINT IF EXISTS ck_consents_channel;
+-- ALTER TABLE consents
+-- ADD CONSTRAINT ck_consents_channel CHECK (channel IN ('whatsapp', 'email', 'sms', 'voice'));
 -- -----------------------------------------------------------------------------
 -- Indexes
 -- -----------------------------------------------------------------------------
@@ -478,7 +478,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_state_period ON regional
 WHERE geography_level = 'state';
 CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_district_period ON regional_indicators (
     data_source_id,
-    state_id,
+    district_id,
     indicator_key,
     (COALESCE(reference_period, ''))
 )
