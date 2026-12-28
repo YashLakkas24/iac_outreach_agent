@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     SmallInteger,
     String,
@@ -109,6 +110,24 @@ class RegionalIndicator(Base):
         ),
         Index(
             "idx_regional_indicators_lookup", "indicator_key", "state_id", "district_id"
+        ),
+        Index(
+            "uq_regional_indicator_state_period",
+            "data_source_id",
+            "state_id",
+            "indicator_key",
+            text("COALESCE(reference_period, '')"),
+            unique=True,
+            postgresql_where=text("geography_level = 'state'"),
+        ),
+        Index(
+            "uq_regional_indicator_district_period",
+            "data_source_id",
+            "district_id",
+            "indicator_key",
+            text("COALESCE(reference_period, '')"),
+            unique=True,
+            postgresql_where=text("geography_level = 'district'"),
         ),
     )
     id: Mapped[uuid.UUID] = mapped_column(
@@ -317,7 +336,7 @@ class Campaign(Base):
             ondelete="RESTRICT",
             name="fk_campaign_targeting_run_program",
         ),
-        CheckConstraint("channel IN ('whatsapp','email','sms')"),
+        CheckConstraint("channel IN ('whatsapp', 'email', 'sms', 'voice')"),
         CheckConstraint(
             "status IN ('draft','pending_approval','approved','running','paused','completed','cancelled')"
         ),
@@ -395,7 +414,7 @@ class CampaignCandidate(Base):
 class Conversation(Base):
     __tablename__ = "conversations"
     __table_args__ = (
-        CheckConstraint("channel IN ('whatsapp','email','sms','web')"),
+        CheckConstraint("channel IN ('whatsapp','email','sms','voice','web')"),
         CheckConstraint("status IN ('open','closed','handed_off')"),
         Index(
             "idx_conversations_candidate_channel_status",
@@ -429,7 +448,7 @@ class Conversation(Base):
 class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (
-        CheckConstraint("channel IN ('whatsapp','email','sms','web')"),
+        CheckConstraint("channel IN ('whatsapp','email','sms','voice,'web')"),
         CheckConstraint("direction IN ('inbound','outbound')"),
         CheckConstraint(
             "status IN ('queued','sent','delivered','read','failed','received')"
@@ -442,10 +461,16 @@ class Message(Base):
         Index(
             "uq_messages_channel_provider_id",
             "channel",
+            "provider",
             "provider_message_id",
             unique=True,
             postgresql_where=text("provider_message_id IS NOT NULL"),
         ),
+    )
+    provider: Mapped[str] = mapped_column(
+        String(50),
+        server_default=text("'stub'"),
+        nullable=False,
     )
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
@@ -474,7 +499,7 @@ class Message(Base):
 class Consent(Base):
     __tablename__ = "consents"
     __table_args__ = (
-        CheckConstraint("channel IN ('whatsapp','email','sms')"),
+        CheckConstraint("channel IN ('whatsapp','email','sms','voice')"),
         CheckConstraint("status IN ('granted','revoked')"),
         Index(
             "idx_consents_latest_lookup",
@@ -544,12 +569,16 @@ class DistrictSegment(Base):
     __tablename__ = "district_segments"
 
     __table_args__ = (
-        CheckConstraint("impact_score >= 0", name="ck_district_segment_impact_score"),
+        CheckConstraint("impact_score >= 0"),
         CheckConstraint(
-            "preferred_channel IN ('whatsapp', 'email', 'sms')",
-            name="ck_district_segment_channel",
+            "preferred_channel IN ('whatsapp', 'email', 'sms', 'voice')",
+            name="ck_district_segments_preferred_channel",
         ),
-        Index("idx_district_segments_cluster", "run_id", "cluster_id"),
+        Index(
+            "idx_district_segments_cluster",
+            "run_id",
+            "cluster_id",
+        ),
     )
 
     run_id: Mapped[uuid.UUID] = mapped_column(
@@ -564,16 +593,89 @@ class DistrictSegment(Base):
         primary_key=True,
     )
 
-    impact_score: Mapped[Decimal] = mapped_column(Numeric(8, 5), nullable=False)
+    impact_score: Mapped[Decimal] = mapped_column(
+        Numeric(8, 5),
+        nullable=False,
+    )
 
-    cluster_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    cluster_id: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
 
-    persona_label: Mapped[str] = mapped_column(String(100), nullable=False)
+    persona_label: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
 
-    preferred_channel: Mapped[str] = mapped_column(String(30), nullable=False)
+    preferred_channel: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+    )
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+
+class DistrictAlias(Base):
+    __tablename__ = "district_aliases"
+
+    __table_args__ = (
+        CheckConstraint(
+            "length(btrim(alias)) > 0",
+            name="ck_district_alias_nonempty",
+        ),
+        CheckConstraint(
+            "length(btrim(source)) > 0",
+            name="ck_district_alias_source_nonempty",
+        ),
+        Index(
+            "idx_district_aliases_lookup",
+            "source",
+            text("lower(alias)"),
+        ),
+        Index(
+            "idx_district_aliases_district",
+            "district_id",
+        ),
+        Index(
+            "uq_district_aliases_district_source_alias",
+            "district_id",
+            "source",
+            text("lower(alias)"),
+            unique=True,
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("gen_random_uuid()"),
+    )
+
+    district_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("districts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    alias: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
+
+    source: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
 

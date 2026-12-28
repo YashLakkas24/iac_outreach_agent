@@ -28,6 +28,17 @@ CREATE TABLE IF NOT EXISTS districts (
     CONSTRAINT uq_district_state_name UNIQUE (state_id, name),
     CONSTRAINT uq_district_id_state UNIQUE (id, state_id)
 );
+-- Alternate district names from source datasets (e.g. Census 2011, NFHS-5).
+-- Keep source-specific aliases so ETL matching remains traceable.
+CREATE TABLE IF NOT EXISTS district_aliases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    district_id UUID NOT NULL REFERENCES districts(id) ON DELETE CASCADE,
+    alias VARCHAR(150) NOT NULL,
+    source VARCHAR(100) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT ck_district_alias_nonempty CHECK (length(btrim(alias)) > 0),
+    CONSTRAINT ck_district_alias_source_nonempty CHECK (length(btrim(source)) > 0)
+);
 CREATE TABLE IF NOT EXISTS data_sources (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     source_name VARCHAR(200) NOT NULL,
@@ -458,6 +469,20 @@ UPDATE ON enrollments FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 DROP TRIGGER IF EXISTS trg_campaigns_updated_at ON campaigns;
 CREATE TRIGGER trg_campaigns_updated_at BEFORE
 UPDATE ON campaigns FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_state_period ON regional_indicators (
+    data_source_id,
+    state_id,
+    indicator_key,
+    (COALESCE(reference_period, ''))
+)
+WHERE geography_level = 'state';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_state_period ON regional_indicators (
+    data_source_id,
+    state_id,
+    indicator_key,
+    (COALESCE(reference_period, ''))
+)
+WHERE geography_level = 'district';
 -- -----------------------------------------------------------------------------
 -- Application implementation notes
 -- -----------------------------------------------------------------------------
