@@ -476,7 +476,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_state_period ON regional
     (COALESCE(reference_period, ''))
 )
 WHERE geography_level = 'state';
-CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_state_period ON regional_indicators (
+CREATE UNIQUE INDEX IF NOT EXISTS uq_regional_indicator_district_period ON regional_indicators (
     data_source_id,
     state_id,
     indicator_key,

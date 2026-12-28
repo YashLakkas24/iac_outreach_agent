@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.x mappings for database/schema.sql. PostgreSQL is the source of truth."""
+"""SQLAlchemy 2.x ORM models. Alembic migrations manage the database schema."""
 
 from __future__ import annotations
 
@@ -27,9 +27,19 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from sqlalchemy import MetaData
+
+NAMING_CONVENTION = {
+    "ix": "ix_%(table_name)s_%(column_0_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
 
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 class State(Base):
@@ -641,12 +651,14 @@ class DistrictAlias(Base):
             "idx_district_aliases_district",
             "district_id",
         ),
-        Index(
-            "uq_district_aliases_district_source_alias",
-            "district_id",
+        UniqueConstraint(
             "source",
+            "alias",
+            name="uq_district_alias_source_alias",
+        ),
+        Index(
+            "idx_district_aliases_alias_lower",
             text("lower(alias)"),
-            unique=True,
         ),
     )
 
