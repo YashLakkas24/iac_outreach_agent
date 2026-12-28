@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS district_aliases (
     source VARCHAR(100) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT ck_district_alias_nonempty CHECK (length(btrim(alias)) > 0),
-    CONSTRAINT ck_district_alias_source_nonempty CHECK (length(btrim(source)) > 0) CONSTRAINT uq_district_alias_source_alias UNIQUE (source, alias)
+    CONSTRAINT ck_district_alias_source_nonempty CHECK (length(btrim(source)) > 0),
+    CONSTRAINT uq_district_alias_source_alias UNIQUE (source, alias)
 );
 CREATE TABLE IF NOT EXISTS data_sources (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -422,6 +423,9 @@ CREATE TABLE IF NOT EXISTS events (
 -- -----------------------------------------------------------------------------
 -- Indexes
 -- -----------------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_district_aliases_lookup ON district_aliases (source, lower(alias));
+CREATE INDEX IF NOT EXISTS idx_district_aliases_district ON district_aliases (district_id);
+CREATE INDEX IF NOT EXISTS idx_district_aliases_alias_lower ON district_aliases (lower(alias));
 CREATE INDEX IF NOT EXISTS idx_candidates_state_district ON candidates (state_id, district_id);
 CREATE INDEX IF NOT EXISTS idx_candidates_phone ON candidates (phone_e164)
 WHERE phone_e164 IS NOT NULL;
