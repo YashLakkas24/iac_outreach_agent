@@ -85,11 +85,19 @@ Use it as a demographic baseline and document its reference year.
 - Internet usage indicators where available.
 - Rural and urban household characteristics.
 
-**Geographic level:** District.
+**Geographic level:** District for district factsheets; state for NFHS-5 state factsheet totals.
+
+**State-level fallback source:**
+
+The reviewed official NFHS-5 Phase-I and Phase-II state factsheets provide 16 state-level indicator totals used by the gap-resolution process. These are registered separately as **NFHS-5 State Factsheets** and remain state-geography observations. The scoring export may use them only where a district value is absent, and every derived feature is flagged with `is_imputed=true`, `imputation_method=state_value`, source geography, reference period, and source URL.
+
+Sources:
+- [NFHS-5 Phase-I factsheets](https://www.mohfw.gov.in/sites/default/files/NFHS-5_Phase-I.pdf)
+- [NFHS-5 Phase-II factsheets](https://www.mohfw.gov.in/sites/default/files/NFHS-5_Phase-II_0.pdf)
 
 **Limitation:**
 
-NFHS is primarily a health and household survey, not a dedicated employment or skill-gap dataset.
+NFHS is primarily a health and household survey, not a dedicated employment or skill-gap dataset. A state-level fallback is not a measured district estimate and must never be stored as a district-level source observation.
 
 Use only indicators relevant to the project's targeting objectives.
 
