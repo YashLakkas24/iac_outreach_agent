@@ -11,6 +11,11 @@ from sqlalchemy import bindparam, text
 
 from app.db.database import engine
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+
+UNMATCHED_REPORT = (
+    BASE_DIR / "data" / "processed" / "unmatched" / "nfhs5_unmatched_districts.csv"
+)
 SOURCE_FILE = Path("data/raw/nfhs/NFHS_5_India_Districts_Factsheet_Data.xls")
 
 SOURCE_NAME = "NFHS-5 District Factsheets"
@@ -360,7 +365,14 @@ def run_loader(target_states):
     print(f"Matched districts: {len(matched)}")
     print(f"Indicator columns: {len(indicator_columns)}")
     print(f"Unmatched districts: {len(unmatched)}")
+    UNMATCHED_REPORT.parent.mkdir(parents=True, exist_ok=True)
 
+    pd.DataFrame(
+        unmatched,
+        columns=["state", "district", "reason"],
+    ).to_csv(UNMATCHED_REPORT, index=False)
+
+    print(f"Unmatched report saved: {UNMATCHED_REPORT}")
     if unmatched:
         print("\nUnmatched district names:")
 

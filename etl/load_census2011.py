@@ -10,7 +10,9 @@ from sqlalchemy import bindparam, text
 from app.db.database import engine
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-
+UNMATCHED_REPORT = (
+    BASE_DIR / "data" / "processed" / "unmatched" / "census2011_unmatched_districts.csv"
+)
 WORKBOOK = BASE_DIR / "data" / "raw" / "census" / "2011-IndiaStateDist-0000.xlsx"
 
 SOURCE_NAME = "Census 2011 District Data"
@@ -415,7 +417,14 @@ def main():
                     "geography_level": "district",
                 }
             )
+    UNMATCHED_REPORT.parent.mkdir(parents=True, exist_ok=True)
 
+    pd.DataFrame(
+        unmatched,
+        columns=["state", "district"],
+    ).to_csv(UNMATCHED_REPORT, index=False)
+
+    print(f"Unmatched report saved: {UNMATCHED_REPORT}")
     # Verify that expected boundary exclusions were actually found.
     missing_exclusions = []
 
