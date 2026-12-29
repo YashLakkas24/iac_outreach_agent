@@ -5,7 +5,7 @@ Project	IAC Outreach Agent
 Problem area	Automated Outreach & Enrollment Agents: Targeting and Nurturing
 Document status	Draft for MVP implementation
 Version	0.1
-Last updated	18 December 2026
+Last updated	29 December 2026
 Primary pilot states	Maharashtra, Rajasthan, Uttar Pradesh
 Initial communication channel	WhatsApp (with a mock adapter available for development)
 1. Problem statement
