@@ -12,11 +12,46 @@ Validation: Verify information with the organization before using it in a real c
 
 R-001: District-level data gaps
 Risk
-Description: Reliable demographic, education, skill and economic indicators may not be available at the same geographic granularity or reference year.
+Status: Open - decisions approved; local execution and validation pending
 
-Impact: Incorrect district rankings and misleading targeting decisions.
+Description:
+Reliable demographic, education, skill and economic indicators are not
+available at the same geographic granularity or reference period.
 
-Mitigation: Maintain a source registry with geographic coverage, reference year, missing-value statistics and limitations. Use separate indicators rather than silently filling missing values.
+Coverage audit (2026-12-29):
+- 192 indicators across 15 states (2,880 indicator-state combinations).
+- 2,692 combinations have 100% district coverage.
+- 188 combinations have 0% district coverage.
+- No partially covered combinations were found.
+- NFHS-5 and Census unmatched-district reports both contain zero records.
+
+Resolution decisions:
+1. Alias fixes: none. No unmatched district names remain.
+2. Census 2011: 85 indicators are excluded from the common 15-state score.
+   The 2011 source represents undivided Andhra Pradesh, so its observations
+   cannot be assigned reliably to present-day Andhra Pradesh and Telangana.
+   Existing source observations are retained in regional_indicators.
+3. NFHS-5: 16 state-level totals across five indicators are retained as
+   state-geography source observations. The scoring layer may use these only
+   as explicit state_value fallbacks for districts missing the corresponding
+   district observation.
+4. NFHS-5 indicator
+   children_born_at_home_who_were_taken_to_a_health_facility_for_a_check_up_within_24_hours__cd962c42a1
+   is excluded from the common score because Tamil Nadu has no NFHS-5 state
+   estimate for it. Do not substitute the NFHS-4 value.
+
+Controls:
+- Never write a state-level source value as a district-level regional_indicator.
+- Keep direct district observations ahead of any fallback.
+- Mark derived fallback features is_imputed=true and
+  imputation_method=state_value.
+- Preserve source_geography_level, source reference period and evidence URL.
+- Keep the raw coverage report based only on district source observations.
+
+Impact:
+State-level fallback features do not represent variation between districts.
+Scoring outputs must expose imputation flags and must not present these values
+as measured district estimates.
 
 D-001: WhatsApp sandbox limitations
 
