@@ -45,7 +45,8 @@ ROW_COUNTS_SQL = text("""
     WHERE ds.source_name IN (
         'NFHS-5 District Factsheets',
         'Census 2011 District Data',
-        'PLFS Annual Report 2025'
+        'PLFS Annual Report 2025',
+        'NFHS-5 State Factsheets'
     )
     GROUP BY
         ds.source_name,
@@ -79,6 +80,7 @@ def main():
         "NFHS-5 District Factsheets",
         "Census 2011 District Data",
         "PLFS Annual Report 2025",
+        "NFHS-5 State Factsheets",
     }
 
     found_sources = set(row_counts_df["source_name"])
