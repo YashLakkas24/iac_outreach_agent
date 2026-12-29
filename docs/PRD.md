@@ -85,7 +85,7 @@ ID	Priority	Requirement	Acceptance criteria
 FR-01	P0	The system shall ingest the candidate and regional datasets selected for the MVP.	An administrator or operator can run the ingestion process and see the number of accepted and rejected records.
 FR-02	P0	The system shall retain source metadata for imported regional indicators.	Each indicator records its source, geography level, reference period/year, and retrieval or publication details where available.
 FR-03	P0	The system shall validate required fields and normalize supported geography and language values.	Invalid or unmapped records are reported; they are not silently treated as valid.
-FR-04	P0	The system shall distinguish state-level indicators from district-level indicators.	A state-level value is never copied or represented as a district-level value. Missing district data remains explicitly missing.
+FR-04	P0	The system shall distinguish state-level indicators from district-level indicators and expose approved scoring fallbacks.	Raw state-level values remain state-level observations and are never written as district-level source records. An approved scoring-only fallback may supply a missing district feature only with is_imputed=true, imputation_method, source_geography_level, source reference period and evidence URL; direct district values take precedence.
 FR-05	P1	The system shall support repeatable ingestion runs.	Re-running an ingestion does not create uncontrolled duplicates; the run and its outcome can be inspected.
 6.2 Targeting and segmentation
 ID	Priority	Requirement	Acceptance criteria
@@ -199,7 +199,7 @@ The first MVP milestone is to produce correct, reproducible metrics from a small
 - Maharashtra, Rajasthan, and Uttar Pradesh are the initial pilot states for implementation and testing.
 - A single mock upskilling/mentorship program will be used until official program information is supplied and approved.
 - Publicly available regional indicators may be used for exploratory targeting, but each indicator's geography level, source, and reference year must be preserved.
-- State-level indicators cannot be treated as district-level measurements.
+- State-level raw indicators remain state-level observations. An explicitly approved scoring-only fallback may be joined to district scoring features with an imputation flag and source geography/reference-period provenance; it must never be written as a district-level source observation.
 - The initial channel will be tested with a mock adapter; live WhatsApp use depends on access and approval.
 - The IAC FAQ assistant will use a dedicated IAC knowledge base and a separately maintained RAG service.
 11.2 Dependencies
@@ -213,7 +213,7 @@ The first MVP milestone is to produce correct, reproducible metrics from a small
 12. Risks and mitigations
 Risk	Impact	Mitigation
 Official program information is unavailable or incomplete.	The assistant may provide inaccurate details or campaigns may misrepresent the program.	Use clearly labeled demo data; constrain answers to the approved knowledge base; require human approval before live use.
-District-level data is missing, old, or inconsistent.	Targeting may create false precision or unfair comparisons.	Preserve source, year, and geography level; expose missingness; do not fabricate or silently impute district values.
+District-level data is missing, old, or inconsistent.	Targeting may create false precision or unfair comparisons.	Preserve raw source geography and reference period; expose missingness; exclude features without comparable 15-state coverage; allow only approved scoring-layer fallbacks with explicit imputation flags and provenance.
 WhatsApp sandbox or provider access is delayed or restricted.	Live outreach cannot be demonstrated.	Build and test a mock adapter first; keep provider-specific code behind the channel interface.
 Candidate consent is missing or unclear.	Unwanted messaging and privacy/reputation risks.	Require channel-specific consent for live sends; record its source and timestamp; enforce opt-out checks before dispatch.
 LLM produces unsupported program claims or misclassifies a reply.	Candidate confusion or incorrect workflow progression.	Use RAG for grounded FAQ answers, confidence/fallback handling, human escalation, and backend-controlled state transitions.
