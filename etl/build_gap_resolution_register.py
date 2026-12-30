@@ -78,35 +78,39 @@ def main() -> int:
             }
 
             if indicator_key.startswith("census_2011_"):
-                row.update({
-                    "decision": "DROP_FROM_COMMON_SCORING",
-                    "source_geography": "district",
-                    "evidence_url": (
-                        "https://github.com/YashLakkas24/iac_outreach_agent/"
-                        "blob/main/etl/load_census2011.py"
-                    ),
-                    "resolution_reason": (
-                        "Census 2011 records undivided Andhra Pradesh. Its "
-                        "district-level records cannot be assigned reliably to "
-                        "present-day Andhra Pradesh and Telangana. Exclude this "
-                        "indicator from the common 15-state score; retain the "
-                        "original source observations."
-                    ),
-                })
+                row.update(
+                    {
+                        "decision": "DROP_FROM_COMMON_SCORING",
+                        "source_geography": "district",
+                        "evidence_url": (
+                            "https://github.com/YashLakkas24/iac_outreach_agent/"
+                            "blob/main/etl/load_census2011.py"
+                        ),
+                        "resolution_reason": (
+                            "Census 2011 records undivided Andhra Pradesh. Its "
+                            "district-level records cannot be assigned reliably to "
+                            "present-day Andhra Pradesh and Telangana. Exclude this "
+                            "indicator from the common 15-state score; retain the "
+                            "original source observations."
+                        ),
+                    }
+                )
             elif indicator_key in NFHS_GLOBAL_EXCLUSIONS:
-                row.update({
-                    "decision": "DROP_FROM_COMMON_SCORING",
-                    "source_geography": "state",
-                    "evidence_url": (
-                        "https://www.mohfw.gov.in/sites/default/files/"
-                        "NFHS-5_Phase-II_0.pdf"
-                    ),
-                    "resolution_reason": (
-                        "Tamil Nadu has no NFHS-5 state estimate for this "
-                        "indicator. Exclude it globally for comparable scoring; "
-                        "do not substitute the older NFHS-4 estimate."
-                    ),
-                })
+                row.update(
+                    {
+                        "decision": "DROP_FROM_COMMON_SCORING",
+                        "source_geography": "state",
+                        "evidence_url": (
+                            "https://www.mohfw.gov.in/sites/default/files/"
+                            "NFHS-5_Phase-II_0.pdf"
+                        ),
+                        "resolution_reason": (
+                            "Tamil Nadu has no NFHS-5 state estimate for this "
+                            "indicator. Exclude it globally for comparable scoring; "
+                            "do not substitute the older NFHS-4 estimate."
+                        ),
+                    }
+                )
             else:
                 fallback = FALLBACK_LOOKUP.get((state, indicator_key))
                 if fallback is None:
@@ -114,32 +118,33 @@ def main() -> int:
                         "No approved resolution for missing cell: "
                         f"{indicator_key} / {state}"
                     )
-                row.update({
-                    "decision": "STATE_VALUE_FALLBACK_FOR_SCORING",
-                    "imputed_value": fallback["value"],
-                    "imputed_unit": "%",
-                    "imputation_method": "state_value",
-                    "source_geography": "state",
-                    "source_reference_period": fallback["reference_period"],
-                    "evidence_url": fallback["evidence_url"],
-                    "resolution_reason": (
-                        "Use the official NFHS-5 state total only as a scoring "
-                        "fallback. Preserve the source observation at state "
-                        "geography and flag derived district features as "
-                        "imputed, retaining provenance."
-                    ),
-                })
+                row.update(
+                    {
+                        "decision": "STATE_VALUE_FALLBACK_FOR_SCORING",
+                        "imputed_value": fallback["value"],
+                        "imputed_unit": "%",
+                        "imputation_method": "state_value",
+                        "source_geography": "state",
+                        "source_reference_period": fallback["reference_period"],
+                        "evidence_url": fallback["evidence_url"],
+                        "resolution_reason": (
+                            "Use the official NFHS-5 state total only as a scoring "
+                            "fallback. Preserve the source observation at state "
+                            "geography and flag derived district features as "
+                            "imputed, retaining provenance."
+                        ),
+                    }
+                )
             rows.append(row)
 
     result = pd.DataFrame(rows, columns=OUTPUT_COLUMNS)
     if len(result) != 188:
         raise RuntimeError(f"Expected 188 gap rows, found {len(result)}.")
 
-    fallback_rows = result[
-        result["decision"] == "STATE_VALUE_FALLBACK_FOR_SCORING"
-    ]
+    fallback_rows = result[result["decision"] == "STATE_VALUE_FALLBACK_FOR_SCORING"]
     census_keys = {
-        key for key in result["indicator_key"].unique()
+        key
+        for key in result["indicator_key"].unique()
         if key.startswith("census_2011_")
     }
     if len(fallback_rows) != EXPECTED_FALLBACK_COUNT:
