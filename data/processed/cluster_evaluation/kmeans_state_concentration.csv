@@ -1,0 +1,106 @@
+feature_set,k,cluster_id,district_count,state_count,dominant_state,dominant_state_share
+district_education_only,2,0,206,15,Uttar Pradesh,0.16019417475728157
+district_education_only,2,1,295,14,Madhya Pradesh,0.14915254237288136
+district_education_only,3,0,102,14,Bihar,0.20588235294117646
+district_education_only,3,1,167,15,Tamil Nadu,0.19161676646706588
+district_education_only,3,2,232,14,Madhya Pradesh,0.14655172413793102
+district_education_only,4,0,141,15,Uttar Pradesh,0.2127659574468085
+district_education_only,4,1,89,14,Bihar,0.2247191011235955
+district_education_only,4,2,203,14,Madhya Pradesh,0.15763546798029557
+district_education_only,4,3,68,8,Tamil Nadu,0.36764705882352944
+district_education_only,5,0,68,8,Tamil Nadu,0.36764705882352944
+district_education_only,5,1,102,9,Madhya Pradesh,0.30392156862745096
+district_education_only,5,2,111,11,Uttar Pradesh,0.2702702702702703
+district_education_only,5,3,86,13,Bihar,0.23255813953488372
+district_education_only,5,4,134,15,Uttar Pradesh,0.208955223880597
+district_education_only,6,0,75,13,Rajasthan,0.22666666666666666
+district_education_only,6,1,129,15,Uttar Pradesh,0.20930232558139536
+district_education_only,6,2,100,10,Madhya Pradesh,0.29
+district_education_only,6,3,68,8,Tamil Nadu,0.36764705882352944
+district_education_only,6,4,37,9,Bihar,0.35135135135135137
+district_education_only,6,5,92,10,Uttar Pradesh,0.2608695652173913
+district_education_only,7,0,64,12,Rajasthan,0.21875
+district_education_only,7,1,93,13,Uttar Pradesh,0.15053763440860216
+district_education_only,7,2,95,9,Madhya Pradesh,0.28421052631578947
+district_education_only,7,3,62,7,Tamil Nadu,0.3709677419354839
+district_education_only,7,4,78,9,Uttar Pradesh,0.24358974358974358
+district_education_only,7,5,34,9,Bihar,0.38235294117647056
+district_education_only,7,6,75,12,Uttar Pradesh,0.28
+district_education_only,8,0,68,12,Uttar Pradesh,0.29411764705882354
+district_education_only,8,1,72,10,Uttar Pradesh,0.25
+district_education_only,8,2,55,7,Tamil Nadu,0.36363636363636365
+district_education_only,8,3,65,12,Rajasthan,0.2153846153846154
+district_education_only,8,4,93,9,Madhya Pradesh,0.27956989247311825
+district_education_only,8,5,29,8,Bihar,0.3793103448275862
+district_education_only,8,6,61,12,Uttar Pradesh,0.32786885245901637
+district_education_only,8,7,58,11,Maharashtra,0.20689655172413793
+all_four_features,2,0,417,13,Uttar Pradesh,0.17985611510791366
+all_four_features,2,1,84,2,Madhya Pradesh,0.6071428571428571
+all_four_features,3,0,199,13,Uttar Pradesh,0.18592964824120603
+all_four_features,3,1,84,2,Madhya Pradesh,0.6071428571428571
+all_four_features,3,2,218,12,Uttar Pradesh,0.1743119266055046
+all_four_features,4,0,83,4,Bihar,0.4578313253012048
+all_four_features,4,1,174,8,Uttar Pradesh,0.26436781609195403
+all_four_features,4,2,84,2,Madhya Pradesh,0.6071428571428571
+all_four_features,4,3,160,11,Tamil Nadu,0.2
+all_four_features,5,0,84,2,Madhya Pradesh,0.6071428571428571
+all_four_features,5,1,42,3,Bihar,0.9047619047619048
+all_four_features,5,2,173,9,Uttar Pradesh,0.24855491329479767
+all_four_features,5,3,44,2,Telangana,0.7045454545454546
+all_four_features,5,4,158,10,Tamil Nadu,0.20253164556962025
+all_four_features,6,0,151,8,Uttar Pradesh,0.23178807947019867
+all_four_features,6,1,117,6,Uttar Pradesh,0.3418803418803419
+all_four_features,6,2,38,2,Telangana,0.7368421052631579
+all_four_features,6,3,71,7,Tamil Nadu,0.4507042253521127
+all_four_features,6,4,84,2,Madhya Pradesh,0.6071428571428571
+all_four_features,6,5,40,2,Bihar,0.95
+all_four_features,7,0,91,4,Rajasthan,0.3626373626373626
+all_four_features,7,1,109,6,Uttar Pradesh,0.3394495412844037
+all_four_features,7,2,84,2,Madhya Pradesh,0.6071428571428571
+all_four_features,7,3,67,6,Tamil Nadu,0.47761194029850745
+all_four_features,7,4,72,6,Uttar Pradesh,0.5277777777777778
+all_four_features,7,5,38,2,Telangana,0.7368421052631579
+all_four_features,7,6,40,2,Bihar,0.95
+all_four_features,8,0,80,6,Maharashtra,0.35
+all_four_features,8,1,82,2,Madhya Pradesh,0.5975609756097561
+all_four_features,8,2,42,2,Telangana,0.6904761904761905
+all_four_features,8,3,85,4,Assam,0.29411764705882354
+all_four_features,8,4,39,8,Rajasthan,0.2564102564102564
+all_four_features,8,5,63,5,Tamil Nadu,0.5079365079365079
+all_four_features,8,6,71,5,Uttar Pradesh,0.6197183098591549
+all_four_features,8,7,39,2,Bihar,0.9743589743589743
+two_domain_scores,2,0,417,13,Uttar Pradesh,0.17985611510791366
+two_domain_scores,2,1,84,2,Madhya Pradesh,0.6071428571428571
+two_domain_scores,3,0,203,13,Uttar Pradesh,0.18226600985221675
+two_domain_scores,3,1,84,2,Madhya Pradesh,0.6071428571428571
+two_domain_scores,3,2,214,12,Uttar Pradesh,0.17757009345794392
+two_domain_scores,4,0,166,12,Tamil Nadu,0.1927710843373494
+two_domain_scores,4,1,171,8,Uttar Pradesh,0.26900584795321636
+two_domain_scores,4,2,80,4,Bihar,0.475
+two_domain_scores,4,3,84,2,Madhya Pradesh,0.6071428571428571
+two_domain_scores,5,0,67,6,Tamil Nadu,0.47761194029850745
+two_domain_scores,5,1,137,8,Uttar Pradesh,0.27007299270072993
+two_domain_scores,5,2,142,8,Uttar Pradesh,0.2676056338028169
+two_domain_scores,5,3,71,4,Bihar,0.5211267605633803
+two_domain_scores,5,4,84,2,Madhya Pradesh,0.6071428571428571
+two_domain_scores,6,0,98,8,Maharashtra,0.2857142857142857
+two_domain_scores,6,1,58,9,Uttar Pradesh,0.3103448275862069
+two_domain_scores,6,2,84,2,Madhya Pradesh,0.6071428571428571
+two_domain_scores,6,3,70,4,Bihar,0.5285714285714286
+two_domain_scores,6,4,126,8,Uttar Pradesh,0.2619047619047619
+two_domain_scores,6,5,65,5,Tamil Nadu,0.49230769230769234
+two_domain_scores,7,0,53,4,Tamil Nadu,0.6037735849056604
+two_domain_scores,7,1,56,8,Uttar Pradesh,0.30357142857142855
+two_domain_scores,7,2,60,4,Telangana,0.4166666666666667
+two_domain_scores,7,3,84,2,Madhya Pradesh,0.6071428571428571
+two_domain_scores,7,4,102,8,Maharashtra,0.27450980392156865
+two_domain_scores,7,5,122,8,Uttar Pradesh,0.27049180327868855
+two_domain_scores,7,6,24,3,Bihar,0.8333333333333334
+two_domain_scores,8,0,59,8,Uttar Pradesh,0.3220338983050847
+two_domain_scores,8,1,95,8,Maharashtra,0.29473684210526313
+two_domain_scores,8,2,42,2,Gujarat,0.5714285714285714
+two_domain_scores,8,3,58,4,Telangana,0.4482758620689655
+two_domain_scores,8,4,56,5,Tamil Nadu,0.5714285714285714
+two_domain_scores,8,5,23,3,Bihar,0.8695652173913043
+two_domain_scores,8,6,126,8,Uttar Pradesh,0.25396825396825395
+two_domain_scores,8,7,42,2,Madhya Pradesh,0.7857142857142857

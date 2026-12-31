@@ -8,3 +8,4 @@ openpyxl
 xlrd
 pandas>=2.2
 python-calamine>=0.3
+scikit-learn

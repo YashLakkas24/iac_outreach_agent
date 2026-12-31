@@ -1,0 +1,100 @@
+{
+  "created_at_utc": "2026-12-30T10:15:32.879035+00:00",
+  "record_count": 501,
+  "unique_districts": 501,
+  "unique_states": 15,
+  "feature_count": 4,
+  "features": {
+    "literacy": {
+      "indicator_key": "women_age_15_49_who_are_literate4_47d1ef1817",
+      "geography_level": "district",
+      "source_name": "NFHS-5 District Factsheets",
+      "publisher": "Ministry of Health and Family Welfare / International Institute for Population Sciences",
+      "source_reference_year": 2021,
+      "reference_period": "2019-21",
+      "unit": "%",
+      "observations_before_state_broadcast": 501,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "lower_is_more_need",
+        "fit_geography": "district",
+        "minimum": 38.6,
+        "maximum": 97.99
+      }
+    },
+    "schooling": {
+      "indicator_key": "women_age_15_49_with_10_or_more_years_of_schooling_6c7761f646",
+      "geography_level": "district",
+      "source_name": "NFHS-5 District Factsheets",
+      "publisher": "Ministry of Health and Family Welfare / International Institute for Population Sciences",
+      "source_reference_year": 2021,
+      "reference_period": "2019-21",
+      "unit": "%",
+      "observations_before_state_broadcast": 501,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "lower_is_more_need",
+        "fit_geography": "district",
+        "minimum": 13.6,
+        "maximum": 77.1
+      }
+    },
+    "unemployment": {
+      "indicator_key": "plfs_2025_youth_unemployment_rate_rural_urban_person_15_29_usual_ps_ss",
+      "geography_level": "state",
+      "source_name": "PLFS Annual Report 2025",
+      "publisher": "Ministry of Statistics and Programme Implementation / National Statistics Office",
+      "source_reference_year": 2025,
+      "reference_period": "Jan-Dec 2025",
+      "unit": "%",
+      "observations_before_state_broadcast": 15,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "higher_is_more_need",
+        "fit_geography": "state",
+        "minimum": 2.5,
+        "maximum": 18.1
+      }
+    },
+    "wpr": {
+      "indicator_key": "plfs_2025_youth_wpr_rural_urban_person_15_29_usual_ps_ss",
+      "geography_level": "state",
+      "source_name": "PLFS Annual Report 2025",
+      "publisher": "Ministry of Statistics and Programme Implementation / National Statistics Office",
+      "source_reference_year": 2025,
+      "reference_period": "Jan-Dec 2025",
+      "unit": "%",
+      "observations_before_state_broadcast": 15,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "lower_is_more_need",
+        "fit_geography": "state",
+        "minimum": 30.1,
+        "maximum": 56.9
+      }
+    }
+  },
+  "impact_score_baseline": {
+    "status": "provisional_baseline_not_approved_policy",
+    "formula": "0.5 * education_need + 0.5 * youth_labour_market_need",
+    "domain_weights": {
+      "education": 0.5,
+      "youth_labour_market": 0.5
+    },
+    "effective_indicator_weights": {
+      "literacy": 0.25,
+      "schooling": 0.25,
+      "unemployment": 0.25,
+      "wpr": 0.25
+    }
+  },
+  "interpretation_notes": [
+    "Higher normalized values indicate greater measured need.",
+    "NFHS-5 education measures are female education proxies for ages 15-49, not direct youth education measures.",
+    "PLFS youth labour-market measures cover ages 15-29 and remain state-level features.",
+    "State-level PLFS values are repeated across districts only in this derived matrix; source geography remains labelled state.",
+    "NFHS-5 reference period is 2019-21; PLFS reference period is Jan-Dec 2025.",
+    "The different reference periods mean this is not a synchronized single-year snapshot.",
+    "The baseline weights are provisional and must be approved before production targeting."
+  ]
+}
