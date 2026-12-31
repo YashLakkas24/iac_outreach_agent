@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-12-30T10:15:32.879035+00:00",
+  "created_at_utc": "2026-12-31T11:04:23.565704+00:00",
   "record_count": 501,
   "unique_districts": 501,
   "unique_states": 15,
@@ -95,6 +95,44 @@
     "State-level PLFS values are repeated across districts only in this derived matrix; source geography remains labelled state.",
     "NFHS-5 reference period is 2019-21; PLFS reference period is Jan-Dec 2025.",
     "The different reference periods mean this is not a synchronized single-year snapshot.",
-    "The baseline weights are provisional and must be approved before production targeting."
-  ]
+    "The baseline weights are provisional and must be approved before production targeting.",
+    "The four frozen features have complete direct source coverage; no imputation was required.",
+    "PLFS values are repeated as state-level context, not represented as district-level source observations.",
+    "State contextual values have is_state_context=True and is_imputed=False.",
+    "The approved NFHS state fallback rules apply to other indicators, not these four frozen features."
+  ],
+  "imputation_audit": {
+    "flag_semantics": "True means a value substituted for a missing source observation. State-level contextual values are not classified as imputed.",
+    "logged_fallback_rules_applicable": 0,
+    "features": {
+      "literacy": {
+        "source_geography_level": "district",
+        "imputed_district_cells": 0,
+        "total_district_cells": 501,
+        "imputation_rate": 0.0,
+        "state_context_cells": 0
+      },
+      "schooling": {
+        "source_geography_level": "district",
+        "imputed_district_cells": 0,
+        "total_district_cells": 501,
+        "imputation_rate": 0.0,
+        "state_context_cells": 0
+      },
+      "unemployment": {
+        "source_geography_level": "state",
+        "imputed_district_cells": 0,
+        "total_district_cells": 501,
+        "imputation_rate": 0.0,
+        "state_context_cells": 501
+      },
+      "wpr": {
+        "source_geography_level": "state",
+        "imputed_district_cells": 0,
+        "total_district_cells": 501,
+        "imputation_rate": 0.0,
+        "state_context_cells": 501
+      }
+    }
+  }
 }

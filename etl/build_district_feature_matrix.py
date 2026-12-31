@@ -16,6 +16,7 @@ import pandas as pd
 from sqlalchemy import bindparam, text
 
 from app.db.database import engine
+from etl.gap_resolution_config import STATE_FALLBACKS
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = BASE_DIR / "data" / "processed"
@@ -253,6 +254,11 @@ def _prepare_feature(
         prefix,
     )
     feature_rows["need_score"] = normalized
+    # No fallback has been applied at this stage.
+    # State-level observations remain genuine state-level context.
+    feature_rows["is_imputed"] = False
+    feature_rows["imputation_method"] = None
+    feature_rows["is_state_context"] = config["geography_level"] == "state"
 
     if config["geography_level"] == "district":
         known_districts = set(districts["district_id"])
@@ -297,6 +303,9 @@ def _prepare_feature(
         "geography_level",
         "data_source_id",
         "source_url",
+        "is_imputed",
+        "imputation_method",
+        "is_state_context",
     ]
 
     output = feature_rows[output_columns].copy()
@@ -313,6 +322,9 @@ def _prepare_feature(
             "geography_level": f"{prefix}_source_geography_level",
             "data_source_id": f"{prefix}_data_source_id",
             "source_url": f"{prefix}_source_url",
+            "is_imputed": f"{prefix}_is_imputed",
+            "imputation_method": f"{prefix}_imputation_method",
+            "is_state_context": f"{prefix}_is_state_context",
         }
     )
 
@@ -389,34 +401,124 @@ def main() -> int:
 
     matrix = districts.copy()
     feature_metadata = {}
+    long_feature_rows = []
+
+    # Confirm whether any logged fallback rule applies to these features.
+    logged_fallback_keys = {indicator_key for _, indicator_key, *_ in STATE_FALLBACKS}
+
+    applicable_fallbacks = set(INDICATOR_KEYS) & logged_fallback_keys
+
+    if applicable_fallbacks:
+        raise RuntimeError(
+            "A logged fallback applies to a frozen feature. "
+            "Review its handling before building the matrix: "
+            f"{sorted(applicable_fallbacks)}"
+        )
 
     for prefix, config in FEATURES.items():
+
         source_rows = (
             district_features
             if config["geography_level"] == "district"
             else state_features
         )
+
         prepared, metadata = _prepare_feature(
             source_rows,
             prefix,
             config,
             districts,
         )
+
         feature_metadata[prefix] = metadata
 
         join_key = config["entity_column"]
+        need_column = f"{prefix}_need"
+
+        # Align every feature to district IDs.
+        if config["geography_level"] == "district":
+
+            aligned = prepared[["district_id", need_column]].copy()
+
+        else:
+            aligned = districts[["district_id", "state_id"]].merge(
+                prepared[["state_id", need_column]],
+                on="state_id",
+                how="left",
+                validate="many_to_one",
+            )
+
+        aligned["feature_name"] = prefix
+
+        aligned = aligned.rename(columns={need_column: "need_score"})
+
+        long_feature_rows.append(aligned[["district_id", "feature_name", "need_score"]])
+
+        # Keep raw values and source provenance separately.
+        # Normalized feature values will come from the pivot below.
+        provenance = prepared.drop(columns=[need_column])
+
         matrix = matrix.merge(
-            prepared,
+            provenance,
             on=join_key,
             how="left",
-            validate="one_to_one" if join_key == "district_id" else "many_to_one",
+            validate=("one_to_one" if join_key == "district_id" else "many_to_one"),
         )
+
+        for flag_column in [
+            f"{prefix}_is_imputed",
+            f"{prefix}_is_state_context",
+        ]:
+            if matrix[flag_column].isna().any():
+                raise RuntimeError(f"Missing flag values for {flag_column}")
+
+    # Convert long feature records into one row per district.
+    feature_long = pd.concat(
+        long_feature_rows,
+        ignore_index=True,
+    )
+
+    if feature_long.duplicated(["district_id", "feature_name"]).any():
+        raise RuntimeError(
+            "Duplicate district-feature combinations found before pivot."
+        )
+
+    # pandas pivot: one row per district, one column per feature.
+    feature_wide = feature_long.pivot(
+        index="district_id",
+        columns="feature_name",
+        values="need_score",
+    )
+
+    if set(feature_wide.columns) != set(FEATURES):
+        raise RuntimeError("Pivot produced an unexpected feature set.")
+
+    if len(feature_wide) != EXPECTED_DISTRICTS:
+        raise RuntimeError(
+            f"Expected {EXPECTED_DISTRICTS} pivot rows; " f"found {len(feature_wide)}."
+        )
+
+    feature_wide = feature_wide.rename(
+        columns={prefix: f"{prefix}_need" for prefix in FEATURES}
+    )
+
+    matrix = matrix.merge(
+        feature_wide,
+        left_on="district_id",
+        right_index=True,
+        how="left",
+        validate="one_to_one",
+    )
+
+    # Validate the final feature values and provenance.
+    for prefix in FEATURES:
         need_column = f"{prefix}_need"
+
         if matrix[need_column].isna().any():
-            missing_count = int(matrix[need_column].isna().sum())
-            raise RuntimeError(
-                f"{missing_count} districts are missing the {prefix} feature."
-            )
+            raise RuntimeError(f"Missing normalized values in {need_column}")
+
+        if matrix[f"{prefix}_is_imputed"].isna().any():
+            raise RuntimeError(f"Missing imputation flags for {prefix}")
 
     # Domain scores reduce the effect of treating correlated indicators as four
     # unrelated dimensions. The 50:50 domain split is a provisional baseline.
@@ -441,34 +543,62 @@ def main() -> int:
     if matrix[expected_need_columns].isna().any().any():
         raise RuntimeError("Null normalized feature values found in final matrix.")
 
-    metadata = {
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "record_count": int(len(matrix)),
-        "unique_districts": int(matrix["district_id"].nunique()),
-        "unique_states": int(matrix["state_id"].nunique()),
-        "feature_count": len(FEATURES),
-        "features": feature_metadata,
-        "impact_score_baseline": {
-            "status": "provisional_baseline_not_approved_policy",
-            "formula": "0.5 * education_need + 0.5 * youth_labour_market_need",
-            "domain_weights": DOMAIN_WEIGHTS,
-            "effective_indicator_weights": {
-                "literacy": 0.25,
-                "schooling": 0.25,
-                "unemployment": 0.25,
-                "wpr": 0.25,
+    imputation_audit = {}
+    for prefix, config in FEATURES.items():
+        flag_column = f"{prefix}_is_imputed"
+        context_column = f"{prefix}_is_state_context"
+
+        imputed_count = int(matrix[flag_column].sum())
+        context_count = int(matrix[context_column].sum())
+
+        imputation_audit[prefix] = {
+            "source_geography_level": config["geography_level"],
+            "imputed_district_cells": imputed_count,
+            "total_district_cells": len(matrix),
+            "imputation_rate": float(matrix[flag_column].mean()),
+            "state_context_cells": context_count,
+        }
+
+        metadata = {
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "record_count": int(len(matrix)),
+            "unique_districts": int(matrix["district_id"].nunique()),
+            "unique_states": int(matrix["state_id"].nunique()),
+            "feature_count": len(FEATURES),
+            "features": feature_metadata,
+            "impact_score_baseline": {
+                "status": "provisional_baseline_not_approved_policy",
+                "formula": "0.5 * education_need + 0.5 * youth_labour_market_need",
+                "domain_weights": DOMAIN_WEIGHTS,
+                "effective_indicator_weights": {
+                    "literacy": 0.25,
+                    "schooling": 0.25,
+                    "unemployment": 0.25,
+                    "wpr": 0.25,
+                },
             },
-        },
-        "interpretation_notes": [
-            "Higher normalized values indicate greater measured need.",
-            "NFHS-5 education measures are female education proxies for ages 15-49, not direct youth education measures.",
-            "PLFS youth labour-market measures cover ages 15-29 and remain state-level features.",
-            "State-level PLFS values are repeated across districts only in this derived matrix; source geography remains labelled state.",
-            "NFHS-5 reference period is 2019-21; PLFS reference period is Jan-Dec 2025.",
-            "The different reference periods mean this is not a synchronized single-year snapshot.",
-            "The baseline weights are provisional and must be approved before production targeting.",
-        ],
-    }
+            "interpretation_notes": [
+                "Higher normalized values indicate greater measured need.",
+                "NFHS-5 education measures are female education proxies for ages 15-49, not direct youth education measures.",
+                "PLFS youth labour-market measures cover ages 15-29 and remain state-level features.",
+                "State-level PLFS values are repeated across districts only in this derived matrix; source geography remains labelled state.",
+                "NFHS-5 reference period is 2019-21; PLFS reference period is Jan-Dec 2025.",
+                "The different reference periods mean this is not a synchronized single-year snapshot.",
+                "The baseline weights are provisional and must be approved before production targeting.",
+                "The four frozen features have complete direct source coverage; no imputation was required.",
+                "PLFS values are repeated as state-level context, not represented as district-level source observations.",
+                "State contextual values have is_state_context=True and is_imputed=False.",
+                "The approved NFHS state fallback rules apply to other indicators, not these four frozen features.",
+            ],
+            "imputation_audit": {
+                "flag_semantics": (
+                    "True means a value substituted for a missing source observation. "
+                    "State-level contextual values are not classified as imputed."
+                ),
+                "logged_fallback_rules_applicable": len(applicable_fallbacks),
+                "features": imputation_audit,
+            },
+        }
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     matrix.to_csv(OUTPUT_CSV, index=False)

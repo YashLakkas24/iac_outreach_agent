@@ -9,3 +9,4 @@ xlrd
 pandas>=2.2
 python-calamine>=0.3
 scikit-learn
+PyYAML>=6.0,<7.0

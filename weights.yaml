@@ -1,0 +1,43 @@
+scoring:
+  version: "impact_score_v1"
+  status: "provisional_baseline_not_approved_policy"
+  expected_districts: 501
+  expected_states: 15
+  top_n: 10
+  normalization:
+    method: "min_max"
+    allow_imputed_values: false
+    require_imputation_flags: true
+
+  domains:
+    education:
+      weight: 0.50
+      features:
+        literacy:
+          raw_column: "literacy_raw"
+          need_column: "literacy_need"
+          direction: "lower_is_more_need"
+          geography_level: "district"
+          within_domain_weight: 0.50
+        schooling:
+          raw_column: "schooling_raw"
+          need_column: "schooling_need"
+          direction: "lower_is_more_need"
+          geography_level: "district"
+          within_domain_weight: 0.50
+
+    youth_labour_market:
+      weight: 0.50
+      features:
+        unemployment:
+          raw_column: "unemployment_raw"
+          need_column: "unemployment_need"
+          direction: "higher_is_more_need"
+          geography_level: "state"
+          within_domain_weight: 0.50
+        wpr:
+          raw_column: "wpr_raw"
+          need_column: "wpr_need"
+          direction: "lower_is_more_need"
+          geography_level: "state"
+          within_domain_weight: 0.50
