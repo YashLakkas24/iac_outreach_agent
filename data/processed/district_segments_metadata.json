@@ -1,0 +1,142 @@
+{
+  "created_at_utc": "2026-12-31T08:12:56.458707+00:00",
+  "model_version": "district_education_kmeans_v1",
+  "selection_status": "selected_candidate_after_model_evaluation",
+  "feature_set": "district_education_only",
+  "features": [
+    "literacy_need",
+    "schooling_need"
+  ],
+  "algorithm": "KMeans",
+  "parameters": {
+    "n_clusters": 2,
+    "init": "k-means++",
+    "random_state": 42,
+    "n_init": 20,
+    "algorithm": "lloyd"
+  },
+  "persona_mapping": {
+    "0": {
+      "cluster_id": 0,
+      "literacy_need": 0.28089296194155133,
+      "schooling_need": 0.44676553780292033,
+      "education_need_centroid": 0.36382924987223586,
+      "persona_label": "Lower Relative Women's Education-Need Proxy"
+    },
+    "1": {
+      "cluster_id": 1,
+      "literacy_need": 0.5691907271954132,
+      "schooling_need": 0.7550775390364339,
+      "education_need_centroid": 0.6621341331159236,
+      "persona_label": "Higher Relative Women's Education-Need Proxy"
+    }
+  },
+  "cluster_summary": [
+    {
+      "cluster_id": 0,
+      "persona_label": "Lower Relative Women's Education-Need Proxy",
+      "district_count": 206,
+      "mean_literacy_need": 0.28089296194155133,
+      "mean_schooling_need": 0.4467655378029202,
+      "mean_impact_score": 0.44617653978309285,
+      "state_count": 15
+    },
+    {
+      "cluster_id": 1,
+      "persona_label": "Higher Relative Women's Education-Need Proxy",
+      "district_count": 295,
+      "mean_literacy_need": 0.5691907271954133,
+      "mean_schooling_need": 0.755077539036434,
+      "mean_impact_score": 0.5783764777808564,
+      "state_count": 14
+    }
+  ],
+  "input_feature_matrix": "data\\processed\\district_feature_matrix.csv",
+  "input_feature_matrix_metadata": "data\\processed\\district_feature_matrix_metadata.json",
+  "input_created_at_utc": "2026-12-30T10:15:32.879035+00:00",
+  "impact_score": {
+    "column": "impact_score_equal_domain_baseline",
+    "output_column": "impact_score",
+    "status": "provisional_baseline_not_approved_policy",
+    "formula": "0.5 * education_need + 0.5 * youth_labour_market_need"
+  },
+  "geography_and_interpretation": [
+    "KMeans uses only district-level literacy_need and schooling_need.",
+    "The two education indicators are women's education proxies for ages 15-49; they are not direct measurements of all young people.",
+    "PLFS youth unemployment and worker population ratio remain state-level context and are not used to determine district cluster membership.",
+    "The impact score includes the provisional equal-domain education and youth labour-market baseline; it is independent of cluster assignment.",
+    "Persona names are assigned by ordering centroid education_need, never by assuming a fixed KMeans cluster ID.",
+    "Cluster labels describe relative district profiles and must not be used as individual eligibility decisions.",
+    "preferred_channel is intentionally not assigned because the input features contain no channel preference, availability, or consent data."
+  ],
+  "source_feature_metadata": {
+    "literacy": {
+      "indicator_key": "women_age_15_49_who_are_literate4_47d1ef1817",
+      "geography_level": "district",
+      "source_name": "NFHS-5 District Factsheets",
+      "publisher": "Ministry of Health and Family Welfare / International Institute for Population Sciences",
+      "source_reference_year": 2021,
+      "reference_period": "2019-21",
+      "unit": "%",
+      "observations_before_state_broadcast": 501,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "lower_is_more_need",
+        "fit_geography": "district",
+        "minimum": 38.6,
+        "maximum": 97.99
+      }
+    },
+    "schooling": {
+      "indicator_key": "women_age_15_49_with_10_or_more_years_of_schooling_6c7761f646",
+      "geography_level": "district",
+      "source_name": "NFHS-5 District Factsheets",
+      "publisher": "Ministry of Health and Family Welfare / International Institute for Population Sciences",
+      "source_reference_year": 2021,
+      "reference_period": "2019-21",
+      "unit": "%",
+      "observations_before_state_broadcast": 501,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "lower_is_more_need",
+        "fit_geography": "district",
+        "minimum": 13.6,
+        "maximum": 77.1
+      }
+    },
+    "unemployment": {
+      "indicator_key": "plfs_2025_youth_unemployment_rate_rural_urban_person_15_29_usual_ps_ss",
+      "geography_level": "state",
+      "source_name": "PLFS Annual Report 2025",
+      "publisher": "Ministry of Statistics and Programme Implementation / National Statistics Office",
+      "source_reference_year": 2025,
+      "reference_period": "Jan-Dec 2025",
+      "unit": "%",
+      "observations_before_state_broadcast": 15,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "higher_is_more_need",
+        "fit_geography": "state",
+        "minimum": 2.5,
+        "maximum": 18.1
+      }
+    },
+    "wpr": {
+      "indicator_key": "plfs_2025_youth_wpr_rural_urban_person_15_29_usual_ps_ss",
+      "geography_level": "state",
+      "source_name": "PLFS Annual Report 2025",
+      "publisher": "Ministry of Statistics and Programme Implementation / National Statistics Office",
+      "source_reference_year": 2025,
+      "reference_period": "Jan-Dec 2025",
+      "unit": "%",
+      "observations_before_state_broadcast": 15,
+      "normalization": {
+        "method": "min_max_need_score",
+        "direction": "lower_is_more_need",
+        "fit_geography": "state",
+        "minimum": 30.1,
+        "maximum": 56.9
+      }
+    }
+  }
+}
