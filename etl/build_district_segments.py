@@ -19,8 +19,7 @@ independent operational rule or real channel availability/consent data.
 
 from __future__ import annotations
 
-import json
-import math
+import json 
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -28,6 +27,18 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
+from targeting.cluster import (
+    ALGORITHM,
+    EXPECTED_DISTRICTS,
+    FEATURE_COLUMNS,
+    FEATURE_SET,
+    MODEL_VERSION,
+    N_CLUSTERS,
+    N_INIT,
+    RANDOM_STATE,
+    SELECTION_EVIDENCE,
+    fit_and_label_clusters,
+)
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
@@ -40,18 +51,7 @@ INPUT_SCORE_METADATA = PROCESSED_DIR / "district_impact_scores_metadata.json"
 OUTPUT_CSV = PROCESSED_DIR / "district_segments.csv"
 OUTPUT_METADATA = PROCESSED_DIR / "district_segments_metadata.json"
 
-EXPECTED_DISTRICTS = 501
 EXPECTED_STATES = 15
-MODEL_VERSION = "district_education_kmeans_v1"
-FEATURE_SET = "district_education_only"
-FEATURE_COLUMNS = ["literacy_need", "schooling_need"]
-N_CLUSTERS = 2
-RANDOM_STATE = 42
-N_INIT = 20
-ALGORITHM = "lloyd"
-
-LOWER_PERSONA = "Lower Relative Women's Education-Need Proxy"
-HIGHER_PERSONA = "Higher Relative Women's Education-Need Proxy"
 
 # These columns are calculated by targeting.score. They must come from that
 # canonical artifact, not from the feature matrix's older baseline calculation.
@@ -178,14 +178,10 @@ def _merge_canonical_scores(
             f"{missing_identity}. Rerun python -m targeting.score."
         )
     matrix_identity = (
-        matrix.set_index("district_id")[identity_columns]
-        .astype("string")
-        .sort_index()
+        matrix.set_index("district_id")[identity_columns].astype("string").sort_index()
     )
     score_identity = (
-        scores.set_index("district_id")[identity_columns]
-        .astype("string")
-        .sort_index()
+        scores.set_index("district_id")[identity_columns].astype("string").sort_index()
     )
     if not matrix_identity.equals(score_identity):
         raise RuntimeError(
@@ -291,9 +287,13 @@ def _validate_inputs(
         raise RuntimeError("state_id, district, and state must be non-null.")
     if matrix["state_id"].astype("string").str.strip().eq("").any():
         raise RuntimeError("state_id values must not be blank.")
-    if matrix[["district", "state"]].astype("string").apply(
-        lambda column: column.str.strip().eq("")
-    ).any().any():
+    if (
+        matrix[["district", "state"]]
+        .astype("string")
+        .apply(lambda column: column.str.strip().eq(""))
+        .any()
+        .any()
+    ):
         raise RuntimeError("district and state names must not be blank.")
     if matrix["state_id"].nunique() != EXPECTED_STATES:
         raise RuntimeError(
@@ -303,7 +303,9 @@ def _validate_inputs(
         matrix.groupby("state_id")["state"].nunique().gt(1).any()
         or matrix.groupby("state")["state_id"].nunique().gt(1).any()
     ):
-        raise RuntimeError("State names and state IDs do not have a one-to-one mapping.")
+        raise RuntimeError(
+            "State names and state IDs do not have a one-to-one mapping."
+        )
 
     numeric_columns = [
         *FEATURE_COLUMNS,
@@ -389,73 +391,6 @@ def _validate_inputs(
         raise RuntimeError("Scoring output must contain one non-null model version.")
 
 
-def _persona_mapping(
-    model: KMeans,
-) -> tuple[dict[int, str], dict[int, str], dict[str, Any]]:
-    """Map arbitrary KMeans labels to personas by centroid need, not label ID."""
-    if len(model.cluster_centers_) != N_CLUSTERS:
-        raise RuntimeError(
-            f"Expected {N_CLUSTERS} cluster centroids; found {len(model.cluster_centers_)}."
-        )
-
-    centroid_rows = []
-    for cluster_id, centroid in enumerate(model.cluster_centers_):
-        literacy, schooling = (float(value) for value in centroid)
-        centroid_rows.append(
-            {
-                "cluster_id": int(cluster_id),
-                "literacy_need": literacy,
-                "schooling_need": schooling,
-                "education_need_centroid": (literacy + schooling) / 2.0,
-            }
-        )
-
-    # Lexicographic tie-breakers make the mapping deterministic if the mean
-    # centroid scores are equal to machine precision.
-    ordered = sorted(
-        centroid_rows,
-        key=lambda row: (
-            row["education_need_centroid"],
-            row["literacy_need"],
-            row["schooling_need"],
-        ),
-    )
-    if math.isclose(
-        ordered[0]["education_need_centroid"],
-        ordered[1]["education_need_centroid"],
-        rel_tol=0.0,
-        abs_tol=1e-12,
-    ):
-        raise RuntimeError(
-            "The two cluster centroids have indistinguishable mean education need; "
-            "persona ordering cannot be established safely."
-        )
-
-    lower_id = ordered[0]["cluster_id"]
-    higher_id = ordered[1]["cluster_id"]
-    labels = {lower_id: LOWER_PERSONA, higher_id: HIGHER_PERSONA}
-    descriptions = {
-        lower_id: (
-            "District grouped with the lower centroid on the women's literacy and "
-            "10+ years schooling need proxies. This is a relative district-level "
-            "education-access profile, not an individual youth assessment."
-        ),
-        higher_id: (
-            "District grouped with the higher centroid on the women's literacy and "
-            "10+ years schooling need proxies. This is a relative district-level "
-            "education-access profile, not an individual youth assessment."
-        ),
-    }
-    centroid_metadata = {
-        str(row["cluster_id"]): {
-            **row,
-            "persona_label": labels[row["cluster_id"]],
-        }
-        for row in centroid_rows
-    }
-    return labels, descriptions, centroid_metadata
-
-
 def main() -> int:
     matrix, source_metadata, scores, score_metadata = _load_inputs()
     matrix = _merge_canonical_scores(
@@ -465,22 +400,9 @@ def main() -> int:
         score_metadata,
     )
     _validate_inputs(matrix, source_metadata)
-
-    X = matrix[FEATURE_COLUMNS].to_numpy(dtype=float)
-    model = KMeans(
-        n_clusters=N_CLUSTERS,
-        init="k-means++",
-        random_state=RANDOM_STATE,
-        n_init=N_INIT,
-        algorithm=ALGORITHM,
+    raw_labels, persona_labels, persona_descriptions, centroids = (
+        fit_and_label_clusters(matrix)
     )
-    raw_labels = model.fit_predict(X)
-
-    if len(np.unique(raw_labels)) != N_CLUSTERS:
-        raise RuntimeError("KMeans did not produce the expected two clusters.")
-
-    persona_labels, persona_descriptions, centroids = _persona_mapping(model)
-
     output = matrix.copy()
     output["cluster_id"] = raw_labels.astype(int)
     output["persona_label"] = output["cluster_id"].map(persona_labels)
@@ -544,6 +466,7 @@ def main() -> int:
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "model_version": MODEL_VERSION,
         "selection_status": "selected_candidate_after_model_evaluation",
+        "selection_evidence": SELECTION_EVIDENCE,
         "feature_set": FEATURE_SET,
         "features": FEATURE_COLUMNS,
         "algorithm": "KMeans",
@@ -560,9 +483,7 @@ def main() -> int:
         "input_feature_matrix_metadata": str(INPUT_METADATA.relative_to(BASE_DIR)),
         "input_feature_matrix_created_at_utc": source_metadata.get("created_at_utc"),
         "input_impact_scores": str(INPUT_SCORES.relative_to(BASE_DIR)),
-        "input_impact_score_metadata": str(
-            INPUT_SCORE_METADATA.relative_to(BASE_DIR)
-        ),
+        "input_impact_score_metadata": str(INPUT_SCORE_METADATA.relative_to(BASE_DIR)),
         "impact_score": {
             "column": "impact_score",
             "scoring_model_version": score_metadata.get("scoring_model_version"),
