@@ -25,14 +25,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
+from targeting import score
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
+
 INPUT_CSV = PROCESSED_DIR / "district_feature_matrix.csv"
 INPUT_METADATA = PROCESSED_DIR / "district_feature_matrix_metadata.json"
+INPUT_SCORES = PROCESSED_DIR / "district_impact_scores.csv"
+
 OUTPUT_CSV = PROCESSED_DIR / "district_segments.csv"
 OUTPUT_METADATA = PROCESSED_DIR / "district_segments_metadata.json"
-
 EXPECTED_DISTRICTS = 501
 EXPECTED_STATES = 15
 MODEL_VERSION = "district_education_kmeans_v1"
@@ -56,7 +59,7 @@ REQUIRED_COLUMNS = {
     "youth_labour_market_need",
     "unemployment_need",
     "wpr_need",
-    "impact_score_equal_domain_baseline",
+    "impact_score",
     "literacy_source_geography_level",
     "schooling_source_geography_level",
     "unemployment_source_geography_level",
@@ -75,10 +78,10 @@ def _load_inputs() -> tuple[pd.DataFrame, dict[str, Any]]:
             f"Feature-matrix metadata not found: {INPUT_METADATA}\n"
             "Rebuild the feature matrix so its provenance is available."
         )
-
     matrix = pd.read_csv(INPUT_CSV)
     metadata = json.loads(INPUT_METADATA.read_text(encoding="utf-8"))
-    return matrix, metadata
+    scores = pd.read_csv(INPUT_SCORES)
+    return matrix, metadata, scores
 
 
 def _validate_inputs(matrix: pd.DataFrame, source_metadata: dict[str, Any]) -> None:
@@ -105,7 +108,7 @@ def _validate_inputs(matrix: pd.DataFrame, source_metadata: dict[str, Any]) -> N
         "youth_labour_market_need",
         "unemployment_need",
         "wpr_need",
-        "impact_score_equal_domain_baseline",
+        "impact_score",
     ]
     for column in numeric_columns:
         values = pd.to_numeric(matrix[column], errors="raise")
@@ -199,9 +202,55 @@ def _persona_mapping(
 
 
 def main() -> int:
-    matrix, source_metadata = _load_inputs()
-    _validate_inputs(matrix, source_metadata)
 
+    matrix, source_metadata, scores = _load_inputs()
+
+    # Validate scoring output
+    required_score_columns = {"district_id", "impact_score"}
+    missing_score_columns = required_score_columns - set(scores.columns)
+
+    if missing_score_columns:
+        raise RuntimeError(
+            f"Scoring output is missing columns: {sorted(missing_score_columns)}"
+        )
+
+    if scores["district_id"].duplicated().any():
+        raise RuntimeError("Duplicate district IDs in scoring output.")
+
+    if len(scores) != EXPECTED_DISTRICTS:
+        raise RuntimeError(
+            f"Expected {EXPECTED_DISTRICTS} scores; found {len(scores)}."
+        )
+
+    # Merge canonical impact score into feature matrix
+    matrix = matrix.merge(
+        scores[["district_id", "impact_score"]],
+        on="district_id",
+        how="left",
+        validate="one_to_one",
+    )
+
+    if matrix["impact_score"].isna().any():
+        raise RuntimeError("Missing impact scores after merging.")
+
+    # Now validate the complete matrix
+    _validate_inputs(matrix, source_metadata)
+    if "impact_score" not in scores.columns:
+        raise RuntimeError("Scoring output is missing impact_score.")
+
+    if scores["district_id"].duplicated().any():
+        raise RuntimeError("Duplicate district IDs in scoring output.")
+
+    score_columns = scores[["district_id", "impact_score"]]
+
+    matrix = matrix.merge(
+        score_columns,
+        on="district_id",
+        how="left",
+        validate="one_to_one",
+    )
+    if matrix["impact_score"].isna().any():
+        raise RuntimeError("Missing impact scores after merging.")
     X = matrix[FEATURE_COLUMNS].astype(float).to_numpy()
     model = KMeans(
         n_clusters=N_CLUSTERS,
@@ -221,9 +270,6 @@ def main() -> int:
     output["cluster_id"] = raw_labels.astype(int)
     output["persona_label"] = output["cluster_id"].map(persona_labels)
     output["persona_description"] = output["cluster_id"].map(persona_descriptions)
-    output["impact_score"] = pd.to_numeric(
-        output["impact_score_equal_domain_baseline"], errors="raise"
-    ).astype(float)
     output["model_version"] = MODEL_VERSION
     output["model_feature_set"] = FEATURE_SET
 
