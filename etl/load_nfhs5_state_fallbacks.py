@@ -80,20 +80,23 @@ def main() -> int:
         )
 
     state_indicator_pairs = [
-        (state, indicator_key)
-        for state, indicator_key, *_ in STATE_FALLBACKS
+        (state, indicator_key) for state, indicator_key, *_ in STATE_FALLBACKS
     ]
     if len(state_indicator_pairs) != len(set(state_indicator_pairs)):
         raise RuntimeError("Duplicate state/indicator fallback definition.")
 
     with engine.begin() as conn:
-        matching_sources = conn.execute(
-            SOURCE_LOOKUP_SQL,
-            {
-                "source_name": NFHS_STATE_SOURCE_NAME,
-                "reference_year": NFHS_REFERENCE_YEAR,
-            },
-        ).scalars().all()
+        matching_sources = (
+            conn.execute(
+                SOURCE_LOOKUP_SQL,
+                {
+                    "source_name": NFHS_STATE_SOURCE_NAME,
+                    "reference_year": NFHS_REFERENCE_YEAR,
+                },
+            )
+            .scalars()
+            .all()
+        )
 
         if len(matching_sources) > 1:
             raise RuntimeError(
@@ -115,9 +118,7 @@ def main() -> int:
                 },
             ).scalar_one()
 
-        state_rows = conn.execute(
-            text("SELECT id, name FROM states")
-        ).mappings().all()
+        state_rows = conn.execute(text("SELECT id, name FROM states")).mappings().all()
         state_ids = {row["name"]: row["id"] for row in state_rows}
 
         required_states = {state for state, *_ in STATE_FALLBACKS}

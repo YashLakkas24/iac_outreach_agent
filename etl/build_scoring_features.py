@@ -134,9 +134,7 @@ def main() -> int:
             "Do not build scoring features until reconciled."
         )
 
-    direct = direct[
-        ~direct["indicator_key"].map(is_excluded_from_common_score)
-    ].copy()
+    direct = direct[~direct["indicator_key"].map(is_excluded_from_common_score)].copy()
     direct["source_geography_level"] = "district"
     direct["is_imputed"] = False
     direct["imputation_method"] = None
@@ -152,9 +150,7 @@ def main() -> int:
     for row in state_source.itertuples(index=False):
         key = (row.state, row.indicator_key)
         if key not in approved:
-            raise RuntimeError(
-                f"Unexpected state-level NFHS feature found: {key}"
-            )
+            raise RuntimeError(f"Unexpected state-level NFHS feature found: {key}")
 
         state_districts = districts[districts["state_id"] == row.state_id]
         if state_districts.empty:
@@ -187,16 +183,11 @@ def main() -> int:
     fallbacks = pd.DataFrame(fallback_rows, columns=OUTPUT_COLUMNS)
     result = pd.concat([direct, fallbacks], ignore_index=True)
 
-    duplicate_mask = result.duplicated(
-        ["district_id", "indicator_key"], keep=False
-    )
+    duplicate_mask = result.duplicated(["district_id", "indicator_key"], keep=False)
     if duplicate_mask.any():
-        duplicates = result.loc[
-            duplicate_mask, ["state", "district", "indicator_key"]
-        ]
+        duplicates = result.loc[duplicate_mask, ["state", "district", "indicator_key"]]
         raise RuntimeError(
-            "Duplicate scoring features detected:\n"
-            + duplicates.to_string(index=False)
+            "Duplicate scoring features detected:\n" + duplicates.to_string(index=False)
         )
 
     leaked = sorted(
@@ -210,9 +201,9 @@ def main() -> int:
         raise RuntimeError(f"Excluded indicators leaked into scoring export: {leaked}")
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    result.sort_values(
-        ["state", "district", "indicator_key"]
-    ).to_csv(OUTPUT_PATH, index=False)
+    result.sort_values(["state", "district", "indicator_key"]).to_csv(
+        OUTPUT_PATH, index=False
+    )
 
     imputed_count = int(result["is_imputed"].sum())
     print("District scoring feature export complete")
