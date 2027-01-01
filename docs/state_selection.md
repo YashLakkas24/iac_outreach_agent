@@ -4,15 +4,19 @@
 **Initiative:** IAC Vision 2030  
 **Document Type:** State Selection and Pilot Scope  
 **Status:** Proposed - Pending Coordinator Confirmation  
-**Last Updated:** 1 January 2027
+**Last Updated:** 18 December 2026
 
 ---
 
 ## 1. Objective
 
-The project uses a proposed list of 15 Indian states for regional targeting and outreach development. The 15-state scope remains provisional until confirmed by the project coordinator or IAC.
+The project problem statement requires the system to analyze demographic, economic, educational, and regional skill data across 15 Indian states.
 
-The platform is intended to support all 15 states, but the first implementation and localized-content pilot will use three states. The pilot selection considers the observed distribution of high-impact districts, language review feasibility, district data matching and coverage, and regional diversity.
+However, the problem statement does not explicitly identify the 15 states.
+
+Until confirmation is received from the project coordinator, this project will use a proposed list of 15 states covering different geographical regions of India.
+
+The selected states will provide the geographical scope for the eventual targeting and outreach platform.
 
 ## 2. Proposed Selection of 15 States
 
@@ -34,120 +38,105 @@ The platform is intended to support all 15 states, but the first implementation 
 | East | Jharkhand | Full scope |
 | Northeast | Assam | Full scope |
 
-**Total: 15 states.** This is a proposed project list, not an officially confirmed IAC list.
+**Total: 15 states**
 
-## 3. Pilot State Decision
+This selection provides geographical coverage across western, northern, central, southern, eastern, and northeastern India.
 
-**Recommended pilot states:**
+**Note:** This is a project assumption, not an officially confirmed IAC state list. The selection may change following coordinator confirmation.
+
+## 3. Pilot State Selection
+
+Although the platform is intended to cover all 15 states, initial data collection, targeting development, and outreach testing will focus on three pilot states.
+
+The selected pilot states are:
+
 1. Maharashtra
 2. Rajasthan
-3. Telangana
+3. Uttar Pradesh
 
-This combination deliberately balances operational language validation and regional variation with the observed concentration of high-impact districts. It is a development/demo pilot recommendation, not a claim that these are IAC's final priority states.
+### 3.1 Maharashtra - Primary Pilot State
 
-### 3.1 How "high-impact district" is defined
+**Reasons for selection:**
 
-For this comparison, a high-impact district is one whose canonical `impact_score` is at or above the 80th percentile of all 501 district scores in `data/processed/district_segments.csv`.
+- Marathi language can be manually reviewed and validated during outreach message generation.
+- Maharashtra provides a suitable starting point for testing regional targeting and localization.
+- Census and NFHS datasets provide district-level demographic and household indicators.
+- An NSDC district-wise skill-gap study is available for historical regional context.
 
-- Global 80th-percentile threshold: **0.6410066484** (approximately 0.6410).
-- State share: number of a state's districts at or above the threshold divided by the number of district rows for that state.
-- This is a relative ranking within this 501-district project dataset, not an externally validated eligibility threshold or a measure of individual need.
-- The score is a provisional baseline. The pilot selection must not be described as a final policy ranking.
+**Initial scope:** Validate district-level data ingestion, demographic indicators, and Marathi outreach content.
 
-### 3.2 State comparison from the committed segment output
+### 3.2 Rajasthan - Pilot State
 
-| State | Districts in segment file | High-impact districts (top 20% global cutoff) | Share |
-|---|---:|---:|---:|
-| Bihar | 38 | 37 | 97.4% |
-| Telangana | 31 | 27 | 87.1% |
-| Andhra Pradesh | 13 | 9 | 69.2% |
-| Rajasthan | 33 | 8 | 24.2% |
-| Jharkhand | 24 | 4 | 16.7% |
-| Odisha | 30 | 5 | 16.7% |
-| Uttar Pradesh | 75 | 7 | 9.3% |
-| Assam | 33 | 2 | 6.1% |
-| Haryana | 22 | 1 | 4.5% |
-| Karnataka | 30 | 1 | 3.3% |
-| Gujarat | 33 | 0 | 0.0% |
-| Madhya Pradesh | 51 | 0 | 0.0% |
-| Maharashtra | 36 | 0 | 0.0% |
-| Tamil Nadu | 32 | 0 | 0.0% |
-| West Bengal | 20 | 0 | 0.0% |
+**Reasons for selection:**
 
-The state proportions are based on the district rows present in the segment artifact. They are not weighted by population.
+- Hindi can be used and manually validated for outreach content.
+- Rajasthan provides a different geographical and regional context from Maharashtra.
+- Census and NFHS datasets provide district-level indicators.
+- An NSDC district-wise skill-gap study is available for historical regional context.
 
-### 3.3 Maharashtra - language validation and western pilot
+**Initial scope:** Test whether the same data-processing and targeting pipeline works across a different state.
 
-- Maharashtra is retained to enable manual review of Marathi outreach copy and localized user journeys.
-- Its 36 district rows have 0 districts above the global 80th-percentile impact cutoff (0.0%). This means it is not selected because of a high top-band concentration.
-- It provides the Marathi-language validation case that the other two recommended states do not provide.
-- The NFHS-5 literacy and schooling indicators have district-level coverage for the scored district set; the NFHS-5 and Census unmatched-district audit files contain no unmatched rows.
+### 3.3 Uttar Pradesh - Pilot State
 
-**Pilot role:** Validate Marathi message generation and review, alongside the same district targeting and campaign workflow used in other states.
+**Reasons for selection:**
 
-### 3.4 Rajasthan - Hindi validation and northwestern comparison
+- Hindi outreach content can be manually reviewed and validated.
+- Uttar Pradesh provides a geographically and demographically diverse testing environment.
+- Census and NFHS provide district-level indicators.
+- An NSDC district-wise skill-gap study is available for historical regional context.
 
-- Rajasthan has 8 of 33 districts above the global high-impact cutoff (24.2%).
-- Hindi content can be manually reviewed for the pilot.
-- It adds a northwestern context distinct from Maharashtra and Telangana.
-- The selected district education features are available across the scored district rows; both NFHS-5 and Census unmatched-district audit files are empty.
+**Initial scope:** Test the targeting pipeline across a larger and more diverse district set.
 
-**Pilot role:** Test Hindi localization and compare a mixed high-impact district distribution with the other pilot states.
+## 4. Pilot Selection Criteria
 
-### 3.5 Telangana - high-impact concentration and southern context
+The pilot states were selected using the following criteria:
 
-- Telangana has 27 of 31 districts above the global high-impact cutoff (87.1%), the second-highest share among the 15 states in the current segment artifact.
-- Hindi can be used as a language that the project team can review; final language selection for real recipients must follow their stated preference rather than an assumption based only on state.
-- Telangana adds a southern regional context and gives the demo a materially different targeting profile from Maharashtra and Rajasthan.
-- The district education features have complete coverage in the scored district set, and the unmatched-district audit files contain no rows.
+| Criterion | Importance | Evaluation |
+|---|---|---|
+| Data availability | High | Availability of official demographic and educational datasets |
+| Language validation | High | Ability to manually validate generated regional messages |
+| Geographic diversity | High | Different regional and district characteristics |
+| Skill development relevance | High | Availability of educational and historical skill-gap indicators |
+| Implementation feasibility | High | Ability to collect, process, and validate data within the project timeline |
 
-**Pilot role:** Demonstrate how the targeting workflow handles a state with a large concentration of districts in the global top impact-score band.
+The pilot selection is based on initial feasibility and language validation, not on a completed impact-score analysis.
 
-## 4. Why not retain Uttar Pradesh in the first three?
+Actual district prioritization will be performed after data collection and validation.
 
-Uttar Pradesh remains a useful later scale test because it has 75 district rows in the segment artifact. However, 7 of those 75 districts (9.3%) meet the global 80th-percentile cutoff. For this three-state demonstration, Telangana provides a much stronger high-impact concentration and a different regional context. Uttar Pradesh should remain in the proposed 15-state scope and can be added in the next expansion.
+## 5. Implementation Scope
 
-## 5. Data quality and interpretation controls
+Development will follow two levels:
 
-- The committed `district_segments.csv` contains 501 district rows across 15 states.
-- Both NFHS-5 literacy and 10+ years schooling features have district-level observations for all 501 scored districts, according to the frozen feature definition.
-- PLFS youth unemployment and worker population ratio are state-level features. They contribute to the impact score but must not be described as district-level measurements.
-- KMeans membership is based only on `literacy_need` and `schooling_need`; the persona label is a relative women's education-need proxy, not an individual youth classification.
-- Census 2011 observations have historical reference year 2011. The crosswalk audit excluded undivided Andhra Pradesh rows that cannot be assigned reliably to present-day Andhra Pradesh and Telangana.
-- Zero unmatched rows in the NFHS-5 and Census audit files support clean matching; they do not imply every source indicator is available at district level.
-- No direct digital-access or common district-level skill feature was included in the score. Do not infer digital access, skills, or preferred communication channel from these personas.
+**Phase 1 - Pilot Implementation**
 
-## 6. Implementation Scope
-
-**Phase 1 - Pilot**
 - Maharashtra
 - Rajasthan
-- Telangana
+- Uttar Pradesh
 
-Use the same targeting, campaign, and analytics pipeline in all three states. Validate English/Hindi/Marathi message variants as applicable, with competent human review before any real use. Candidate-selected language takes precedence over a state-level default.
+The initial data pipeline and targeting system will be developed and tested using these three states.
 
-**Phase 2 - Expansion**
-- Retain the other 12 states in the proposed scope.
-- Uttar Pradesh is a practical next scale-test candidate because of its 75 district rows in the current segment artifact.
-- Confirm the official 15-state list and actual IAC program priorities before treating this scope as final.
+**Phase 2 - Geographic Expansion**
 
-## 7. Pending Confirmation
+The remaining 12 states will be incorporated using the same data-processing, targeting, and campaign architecture.
 
-- Confirm the proposed 15-state list with IAC or the project coordinator.
-- Confirm Maharashtra, Rajasthan, and Telangana as the first pilot states.
-- Confirm the official program details and permitted candidate data before campaign deployment.
-- Confirm candidate language preferences and secure human review of localized content.
-- Validate the provisional impact-score method and threshold with the project owner before using it for operational resource allocation.
+The system should support adding new states through configuration and data ingestion rather than requiring major changes to the application code.
 
-## 8. Related Documents
+## 6. Pending Confirmation
 
-- `RAID.md` - assumptions, risks, issues, dependencies, owners, and review dates.
-- `features.md` - frozen impact-score features and their source geography.
-- `clustering.md` - selected district clustering model and persona interpretation.
-- `data_inventory.md` - data sources and their limitations.
-- `PRD.md` - product requirements and MVP scope.
-- `candidate_funnel.md` - candidate funnel stages and transitions.
+The following items require confirmation from the project coordinator:
+
+- Whether IAC has an officially prescribed list of 15 states.
+- Whether the proposed pilot states align with IAC's actual operational priorities.
+- Whether program participation or historical enrollment data is available for these states.
+- Whether district-level historical outreach or impact data can be shared.
+
+## 7. Related Documents
+
+- `RAID.md` - Project assumptions, risks, issues, and dependencies.
+- `data_inventory.md` - Identified datasets and their availability.
+- `PRD.md` - Product requirements and MVP scope.
+- `architecture.md` - Proposed system architecture.
 
 ---
 
-**Current recommendation:** Use Maharashtra, Rajasthan, and Telangana for the first pilot, pending coordinator confirmation.
+**Current Decision:** Use Maharashtra, Rajasthan, and Uttar Pradesh as pilot states, and retain the proposed 15-state list until official confirmation is received.
