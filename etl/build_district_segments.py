@@ -19,7 +19,8 @@ independent operational rule or real channel availability/consent data.
 
 from __future__ import annotations
 
-import json 
+import json
+import yaml
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -50,7 +51,14 @@ INPUT_SCORE_METADATA = PROCESSED_DIR / "district_impact_scores_metadata.json"
 
 OUTPUT_CSV = PROCESSED_DIR / "district_segments.csv"
 OUTPUT_METADATA = PROCESSED_DIR / "district_segments_metadata.json"
+DEFAULT_CHANNEL_POLICY = BASE_DIR / "config" / "channel_policy.yaml"
 
+SUPPORTED_CHANNELS = {
+    "whatsapp",
+    "email",
+    "sms",
+    "voice",
+}
 EXPECTED_STATES = 15
 
 # These columns are calculated by targeting.score. They must come from that
@@ -94,6 +102,48 @@ def _read_json(path: Path, description: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise RuntimeError(f"{description} must contain a JSON object: {path}")
     return value
+
+
+def _read_channel_policy(path: Path) -> dict[str, Any]:
+    """Load and validate the operational channel policy."""
+
+    if not path.exists():
+        raise FileNotFoundError(f"Channel policy configuration not found: {path}")
+
+    with path.open("r", encoding="utf-8") as file:
+        config = yaml.safe_load(file)
+
+    if not isinstance(config, dict):
+        raise RuntimeError("channel_policy.yaml must contain a YAML mapping.")
+
+    policy = config.get("channel_policy")
+
+    if not isinstance(policy, dict):
+        raise RuntimeError(
+            "channel_policy.yaml must contain a top-level " "'channel_policy' mapping."
+        )
+
+    channel = str(policy.get("default_preferred_channel", "")).strip().lower()
+
+    if channel not in SUPPORTED_CHANNELS:
+        raise RuntimeError(f"Unsupported preferred channel: {channel!r}")
+
+    if policy.get("assignment_scope") != "all_district_personas":
+        raise RuntimeError("Channel assignment must apply to all district personas.")
+
+    if policy.get("is_candidate_specific_preference") is not False:
+        raise RuntimeError(
+            "District channel assignment must not be treated "
+            "as an individual candidate preference."
+        )
+
+    if policy.get("requires_candidate_channel_consent") is not True:
+        raise RuntimeError("Candidate channel consent must remain mandatory.")
+
+    policy = dict(policy)
+    policy["default_preferred_channel"] = channel
+
+    return policy
 
 
 def _load_inputs() -> tuple[pd.DataFrame, dict[str, Any], pd.DataFrame, dict[str, Any]]:
@@ -400,6 +450,7 @@ def main() -> int:
         score_metadata,
     )
     _validate_inputs(matrix, source_metadata)
+    channel_policy = _read_channel_policy(DEFAULT_CHANNEL_POLICY)
     raw_labels, persona_labels, persona_descriptions, centroids = (
         fit_and_label_clusters(matrix)
     )
@@ -409,7 +460,7 @@ def main() -> int:
     output["persona_description"] = output["cluster_id"].map(persona_descriptions)
     output["model_version"] = MODEL_VERSION
     output["model_feature_set"] = FEATURE_SET
-
+    output["preferred_channel"] = channel_policy["default_preferred_channel"]
     if output["persona_label"].isna().any():
         raise RuntimeError("Persona mapping produced missing labels.")
     if (
@@ -446,6 +497,7 @@ def main() -> int:
         "cluster_id",
         "persona_label",
         "persona_description",
+        "preferred_channel",
         "model_version",
         "model_feature_set",
     ]
@@ -476,6 +528,11 @@ def main() -> int:
             "random_state": RANDOM_STATE,
             "n_init": N_INIT,
             "algorithm": ALGORITHM,
+        },
+        "channel_policy": {
+            **channel_policy,
+            "config_file": str(DEFAULT_CHANNEL_POLICY.relative_to(BASE_DIR)),
+            "derived_from_clustering_features": False,
         },
         "persona_mapping": centroids,
         "cluster_summary": cluster_counts.to_dict(orient="records"),
@@ -521,7 +578,12 @@ def main() -> int:
     print(
         cluster_counts.to_string(index=False, float_format=lambda value: f"{value:.4f}")
     )
-    print("\nPreferred channel: NOT assigned (requires a separate operational rule).")
+    print(
+        "\nPreferred channel default: " f"{channel_policy['default_preferred_channel']}"
+    )
+    print("Channel assignment source: config/channel_policy.yaml")
+    print("Channel is not inferred from clustering features.")
+    print("Candidate-level consent must be checked before sending.")
     print("Database writes: none.")
     return 0
 

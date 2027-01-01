@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-12-31T17:53:54.392140+00:00",
+  "created_at_utc": "2027-01-01T05:29:36.614227+00:00",
   "model_version": "district_education_kmeans_v1",
   "selection_status": "selected_candidate_after_model_evaluation",
   "selection_evidence": {
@@ -99,6 +99,16 @@
     "random_state": 42,
     "n_init": 20,
     "algorithm": "lloyd"
+  },
+  "channel_policy": {
+    "default_preferred_channel": "whatsapp",
+    "assignment_scope": "all_district_personas",
+    "rationale": "WhatsApp is the preferred first channel for the MVP, as specified in docs/PRD.md, Section 3.4.\n",
+    "is_candidate_specific_preference": false,
+    "requires_candidate_channel_consent": true,
+    "actual_campaign_channel_field": "campaigns.channel",
+    "config_file": "config\\channel_policy.yaml",
+    "derived_from_clustering_features": false
   },
   "persona_mapping": {
     "0": {

@@ -1,0 +1,14 @@
+channel_policy:
+  default_preferred_channel: whatsapp
+
+  assignment_scope: all_district_personas
+
+  rationale: >
+    WhatsApp is the preferred first channel for the MVP,
+    as specified in docs/PRD.md, Section 3.4.
+
+  is_candidate_specific_preference: false
+
+  requires_candidate_channel_consent: true
+
+  actual_campaign_channel_field: campaigns.channel

@@ -53,7 +53,29 @@ The implementation orders cluster centroids using their mean across `literacy_ne
 The mapping is recalculated from centroid values every run. Do not hardcode that cluster 0 or cluster 1 is the higher-need persona.
 
 These are relative district profiles, not individual-level assessments, eligibility decisions, or proof of causality.
+## MVP channel assignment
 
+The preferred channel is assigned independently of the KMeans model.
+
+According to `docs/PRD.md`, Section 3.4, WhatsApp is the preferred
+first channel for the MVP.
+
+Therefore, all district personas receive:
+
+- Preferred channel: `whatsapp`
+
+This is a global MVP operational default. It is not inferred from
+education indicators, cluster membership, or district characteristics.
+
+It must not be interpreted as an individual candidate's channel
+preference or permission to receive messages.
+
+The actual communication channel is recorded on
+`campaigns.channel`. Before dispatch, the system must check the
+candidate's latest consent record for the selected channel and purpose.
+A revoked consent must block the send.
+
+Channel configuration is maintained in `config/channel_policy.yaml`.
 ## Geographic limitations
 
 - KMeans uses only the two district-level NFHS-5 education features.

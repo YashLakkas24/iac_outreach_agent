@@ -173,7 +173,28 @@ Unique constraint: candidate_id + program_id.
 - status
 - started_at
 - completed_at
+**`district_segments`**
 
+| Column | Type | Constraint |
+|---|---|---|
+| run_id | UUID | FK → targeting_runs.id, NOT NULL |
+| district_id | UUID | FK → districts.id, NOT NULL |
+| impact_score | NUMERIC(8,5) | NOT NULL, CHECK >= 0 |
+| cluster_id | INTEGER | NOT NULL |
+| persona_label | VARCHAR(100) | NOT NULL |
+| preferred_channel | VARCHAR(30) | NOT NULL |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+
+Primary key: `PRIMARY KEY(run_id, district_id)`.
+
+`preferred_channel` stores the configured MVP channel default for
+the district segment. It is not an individual candidate preference
+or consent record.
+
+The current default is configured in `config/channel_policy.yaml`.
+
+The actual campaign channel is stored in `campaigns.channel`.
+Candidate-level channel consent must be checked before dispatch.
 ### campaigns
 - id (UUID, Primary Key)
 - program_id (Foreign Key)
