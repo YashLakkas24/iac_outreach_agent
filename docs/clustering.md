@@ -81,6 +81,7 @@ Channel configuration is maintained in `config/channel_policy.yaml`.
 - KMeans uses only the two district-level NFHS-5 education features.
 - The features measure women's education for ages 15–49. They are proxies and do not directly measure the education level of all young people.
 - Youth unemployment and worker population ratio from PLFS remain state-level context. They are not used to determine district cluster membership.
+- With education-only clustering and k=2, segmentation effectively separates districts into lower-education-need and higher-education-need groups. The PLFS youth unemployment and worker population ratio features affect the impact score only; they do not affect cluster assignment.
 - Districts in the same state share the two state-level labour-market values in the scoring output, but that does not make those values district observations.
 
 ## Reproduction

@@ -19,3 +19,10 @@ The impact score uses the following four features from datasets already ingested
 - The NFHS-5 education indicators describe female education, not the education level of all young people. They are district-level education-access proxies.
 - The PLFS indicators describe youth aged 15–29 and use the rural-plus-urban person estimates under the usual principal and subsidiary status measure.
 - Source reference periods and geography must remain attached to each feature when used by the scoring process.
+
+## Data availability limitations
+
+- The NFHS-5 district factsheet workbook does not contain women's internet-use or mobile-phone-use indicators. No district-level digital-access feature is included in the current score.
+- Because no measured digital-access indicator is available, persona `preferred_channel` values currently reflect a global MVP operational default (`whatsapp`), not data-driven estimates or rules derived from education level, and should be validated with IAC.
+- Comparable regional skill data could not be matched across all 501 project districts in the 15-state frame. No skill feature is included in the current score; the existing education and youth labour indicators remain proxies.
+
