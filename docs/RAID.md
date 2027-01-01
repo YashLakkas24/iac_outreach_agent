@@ -80,23 +80,3 @@ docs/state_selection.md.
 
 Validation:
 Confirm the list with the project coordinator or IAC.
-
-A-003: Digital-access data unavailable
-
-Assumption
- Accepted for the current scoring scope
-
-Description: The NFHS-5 district factsheet workbook does not contain women's internet-use or mobile-phone-use indicators. No measured district-level digital-access feature is available in the current feature set.
-
-Consequence: Because no measured digital-access indicator is available, persona `preferred_channel` values currently reflect a global MVP operational default (`whatsapp`), not data-driven estimates or rules derived from education level, and should be validated with IAC.
-
-Channel clarification: Persona `preferred_channel` is a default suggestion only; `campaigns.channel` determines the actual channel used for dispatch.
-
-A-004: Regional skill-data availability
-
-Assumption
- Accepted for the current scoring scope
-
-Description: Comparable regional skill data could not be matched across all 501 project districts in the 15-state frame. The available PLFS vocational-training estimate is not state- or district-disaggregated in the reviewed report, and the available district-wise ITI inventory uses a district frame that does not align with the project's 501 districts.
-
-Decision: Do not add a skill feature to the current score. Existing education and youth labour indicators are used as proxies, and this limitation must remain explicit in project reporting.
